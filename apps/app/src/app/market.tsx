@@ -169,7 +169,7 @@ export default function Market() {
         <View style={[styles.row, { justifyContent: 'space-between' }]}>
           <View style={[styles.row, { gap: 10 }]}>
             <Button label="Search" onPress={() => load(0, false)} />
-            {(query || category || location || minQty) && (
+            {Boolean(query || category || location || minQty) && (
               <Button secondary label="Clear" onPress={clearFilters} />
             )}
             <Pressable
@@ -216,7 +216,7 @@ export default function Market() {
                 <View style={[styles.row, { justifyContent: 'space-between' }]}>
                   <View style={[styles.row, { gap: 6 }]}>
                     <Pill label={lot.status} />
-                    {lot.isIllustrative && <Pill label="Sample" tone="warn" />}
+                    {Boolean(lot.isIllustrative) && <Pill label="Sample" tone="warn" />}
                   </View>
                   <Text style={styles.small}>
                     {lot.city || 'Jaipur'} · {lot.state || 'Rajasthan'}
