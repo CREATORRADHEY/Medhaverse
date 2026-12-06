@@ -8,9 +8,11 @@
     "scheme": "medhaverse",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.medhaverse.app"
     },
     "android": {
+      "package": "com.medhaverse.app",
       "adaptiveIcon": {
         "backgroundColor": "#FBFBFD",
         "foregroundImage": "./assets/android-icon-foreground.png",

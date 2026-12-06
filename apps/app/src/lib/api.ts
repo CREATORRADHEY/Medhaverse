@@ -357,7 +357,7 @@ export type ApiCallOptions = {
 };
 
 export async function api<T>(role: Role, path: string, options?: ApiCallOptions): Promise<T> {
-  if (process.env.EXPO_PUBLIC_DEMO_PREVIEW === 'true' && Platform.OS === 'web') {
+  if (process.env.EXPO_PUBLIC_DEMO_PREVIEW === 'true') {
     return previewApi<T>(role, path, options);
   }
 
