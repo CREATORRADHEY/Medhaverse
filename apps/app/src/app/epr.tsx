@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
-import { Text, View } from 'react-native';
+import { Text, useWindowDimensions, View } from 'react-native';
 import { api, errorMessage, type Category, type EprAssessment } from '@/lib/api';
+import { useI18n } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 import {
   Button,
@@ -16,7 +17,10 @@ import {
 } from '@/components/medha';
 
 export default function Epr() {
+  const { width } = useWindowDimensions();
+  const isCompact = width < 700;
   const { role, organisationId } = useSession();
+  const { t } = useI18n();
   const [items, setItems] = useState<EprAssessment[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
 
@@ -98,9 +102,9 @@ export default function Epr() {
   return (
     <Shell>
       <SectionHead
-        eyebrow="REGULATORY INTAKE WORKSPACE"
-        title="Assess possible applicability without guesswork."
-        description="Record your legal entity role, material category, reporting period, and existing registration reference. Qualified human review is required before any applicability determination."
+        eyebrow={t.eprEyebrow}
+        title={t.eprTitle}
+        description={t.eprDesc}
       />
 
       <View style={{ marginBottom: 18 }}>
@@ -120,8 +124,8 @@ export default function Epr() {
           review pending assessments.
         </Notice>
       ) : (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 18 }}>
-          <View style={[styles.card, { flex: 1, minWidth: 290 }]}>
+        <View style={{ flexDirection: isCompact ? 'column' : 'row', flexWrap: 'wrap', gap: 16 }}>
+          <View style={[styles.card, isCompact ? { width: '100%' } : { flex: 1, minWidth: 290 }]}>
             <Text style={{ fontSize: 20, fontWeight: '800', color: C.ink }}>
               New applicability intake
             </Text>
@@ -182,7 +186,7 @@ export default function Epr() {
             />
           </View>
 
-          <View style={[styles.card, { flex: 1, minWidth: 290, alignSelf: 'flex-start' }]}>
+          <View style={[styles.card, isCompact ? { width: '100%' } : { flex: 1, minWidth: 290, alignSelf: 'flex-start' }]}>
             <Text style={{ fontSize: 20, fontWeight: '800', color: C.ink }}>
               Applicability register ({items.length})
             </Text>
@@ -208,8 +212,8 @@ export default function Epr() {
                       gap: 6,
                     }}
                   >
-                    <View style={[styles.row, { justifyContent: 'space-between' }]}>
-                      <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15 }}>
+                    <View style={[styles.row, { justifyContent: 'space-between', flexWrap: 'nowrap' }]}>
+                      <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15, flex: 1 }}>
                         {x.waste_stream} · {x.legal_role}
                       </Text>
                       <Pill label={x.status} />

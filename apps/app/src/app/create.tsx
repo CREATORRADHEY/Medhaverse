@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import {
   api,
   createIdempotencyKey,
@@ -14,6 +14,7 @@ import {
   saveLocalDraft,
   type LocalLotDraft,
 } from '@/lib/drafts';
+import { useI18n } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 import {
   Button,
@@ -30,7 +31,10 @@ import {
 const CONDITION_PRESETS = ['Dry, strapped bales', 'Clean sorted offcuts', 'Oil-free dry scrap', 'Mixed dry stock'];
 
 export default function CreateLot() {
+  const { width } = useWindowDimensions();
+  const isCompact = width < 700;
   const { role, organisationId, activeOrganisation } = useSession();
+  const { t } = useI18n();
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [sites, setSites] = useState<Site[]>([]);
@@ -210,9 +214,9 @@ export default function CreateLot() {
   return (
     <Shell>
       <SectionHead
-        eyebrow="SELL FACTORY SCRAP"
-        title="Post scrap in 1 minute."
-        description="Pick material, enter weight and rate per kg, and submit in one tap."
+        eyebrow={t.sellEyebrow}
+        title={t.sellTitle}
+        description={t.sellDesc}
       />
 
       {!canCreate ? (
@@ -220,17 +224,17 @@ export default function CreateLot() {
           Switch role to Factory Owner or Site Operator (top-right role selector) to post scrap.
         </Notice>
       ) : (
-        <View style={{ gap: 18, maxWidth: 760 }}>
-          {activeOrganisation && activeOrganisation.status !== 'verified' && (
+        <View style={{ gap: 16, maxWidth: 760 }}>
+          {Boolean(activeOrganisation) && activeOrganisation?.status !== 'verified' && (
             <Notice tone="warn">
-              {activeOrganisation.name} is {activeOrganisation.status}. Only verified companies can publish live lots.
+              {activeOrganisation?.name} is {activeOrganisation?.status}. Only verified companies can publish live lots.
             </Notice>
           )}
           {!!error && <Notice error>{error}</Notice>}
           {!!statusMsg && <Notice tone="ok">{statusMsg}</Notice>}
 
           {localDrafts.length > 0 && (
-            <View style={[styles.card, { backgroundColor: C.creamSoft, padding: 16 }]}>
+            <View style={[styles.card, { backgroundColor: C.creamSoft, padding: 14 }]}>
               <Text style={styles.small}>Saved local drafts:</Text>
               <View style={[styles.row, { gap: 8 }]}>
                 {localDrafts.map((d) => (
@@ -248,12 +252,12 @@ export default function CreateLot() {
           {/* Block 1: What Scrap */}
           <View style={styles.card}>
             <Text style={{ fontFamily: UI_FONT, fontSize: 16, fontWeight: '800', color: C.ink }}>
-              1. Material & Condition
+              {t.stepMatCond}
             </Text>
 
             {categories.length > 0 && (
               <ChipSelect
-                label="Scrap type"
+                label={t.scrapType}
                 options={categories.map((c) => ({
                   value: c.slug,
                   label: c.label.split('&')[0].split('(')[0].trim(),
@@ -263,27 +267,27 @@ export default function CreateLot() {
               />
             )}
 
-            {selectedCategory?.requiresExpertReview && (
+            {Boolean(selectedCategory?.requiresExpertReview) && (
               <Notice tone="warn">
                 Plastic and unclassified lots go through a quick specialist check before going live.
               </Notice>
             )}
 
             <Input
-              label="Material name"
+              label={t.materialName}
               value={material}
               onChangeText={setMaterial}
               placeholder="e.g. Corrugated cardboard bales"
             />
 
             <ChipSelect
-              label="Condition"
+              label={t.conditionLabel}
               options={CONDITION_PRESETS.map((p) => ({ value: p, label: p }))}
               value={CONDITION_PRESETS.includes(condition) ? condition : CONDITION_PRESETS[0]}
               onChange={setCondition}
             />
             <Input
-              label="Custom condition note"
+              label={t.customCondition}
               value={condition}
               onChangeText={setCondition}
               placeholder="Dry, strapped bales"
@@ -293,22 +297,28 @@ export default function CreateLot() {
           {/* Block 2: Weight, Rate & Site */}
           <View style={styles.card}>
             <Text style={{ fontFamily: UI_FONT, fontSize: 16, fontWeight: '800', color: C.ink }}>
-              2. Weight, Rate & Factory Site
+              {t.stepWeightSite}
             </Text>
 
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-              <View style={{ flex: 1, minWidth: 160 }}>
+            <View
+              style={{
+                flexDirection: isCompact ? 'column' : 'row',
+                flexWrap: 'wrap',
+                gap: 12,
+              }}
+            >
+              <View style={isCompact ? { width: '100%' } : { flex: 1, minWidth: 160 }}>
                 <Input
-                  label="Total quantity"
+                  label={t.totalQty}
                   value={quantity}
                   onChangeText={setQuantity}
                   keyboardType="decimal-pad"
                   placeholder="1200"
                 />
               </View>
-              <View style={{ flex: 1, minWidth: 160 }}>
+              <View style={isCompact ? { width: '100%' } : { flex: 1, minWidth: 160 }}>
                 <ChipSelect
-                  label="Unit"
+                  label={t.unitLabel}
                   options={[
                     { value: 'kg', label: 'kg' },
                     { value: 'tonnes', label: 'Tonnes' },
@@ -319,19 +329,25 @@ export default function CreateLot() {
               </View>
             </View>
 
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-              <View style={{ flex: 1, minWidth: 160 }}>
+            <View
+              style={{
+                flexDirection: isCompact ? 'column' : 'row',
+                flexWrap: 'wrap',
+                gap: 12,
+              }}
+            >
+              <View style={isCompact ? { width: '100%' } : { flex: 1, minWidth: 160 }}>
                 <Input
-                  label="Expected rate (₹ per kg)"
+                  label={t.expectedRate}
                   value={pricePerKg}
                   onChangeText={setPricePerKg}
                   keyboardType="decimal-pad"
                   placeholder="12"
                 />
               </View>
-              <View style={{ flex: 1, minWidth: 160 }}>
+              <View style={isCompact ? { width: '100%' } : { flex: 1, minWidth: 160 }}>
                 <Input
-                  label="Min order (kg)"
+                  label={t.minOrderKg}
                   value={minQuantityKg}
                   onChangeText={setMinQuantityKg}
                   keyboardType="decimal-pad"
@@ -344,14 +360,14 @@ export default function CreateLot() {
               <View style={{ backgroundColor: C.accentPale, borderRadius: 12, padding: 12 }}>
                 <Text style={{ fontFamily: UI_FONT, fontSize: 13, fontWeight: '700', color: C.accentText }}>
                   {normalisedKg.toLocaleString('en-IN')} kg total
-                  {estTotalInr > 0 ? ` · Est. value ₹${estTotalInr.toLocaleString('en-IN')}` : ''}
+                  {estTotalInr > 0 ? ` · ${t.estPrefix} ₹${estTotalInr.toLocaleString('en-IN')}` : ''}
                 </Text>
               </View>
             )}
 
             {sites.length > 0 && (
               <ChipSelect
-                label="Factory pickup unit"
+                label={t.factoryPickupUnit}
                 options={sites
                   .filter((s) => s.assigned !== false)
                   .map((s) => ({ value: s.id, label: `${s.name} (${s.city})` }))}
@@ -365,7 +381,7 @@ export default function CreateLot() {
               style={{ minHeight: 36, justifyContent: 'center' }}
             >
               <Text style={{ fontFamily: UI_FONT, fontSize: 12, fontWeight: '700', color: C.accentText }}>
-                {showMoreOptions ? 'Hide optional notes & photo slip −' : 'Add optional notes, weighment basis & slip +'}
+                {showMoreOptions ? t.hideOptional : t.addOptional}
               </Text>
             </Pressable>
 
@@ -393,8 +409,14 @@ export default function CreateLot() {
                   onChangeText={setAvailabilityWindow}
                   placeholder="Mon–Sat, 9 AM – 5 PM"
                 />
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-                  <View style={{ flex: 1, minWidth: 180 }}>
+                <View
+                  style={{
+                    flexDirection: isCompact ? 'column' : 'row',
+                    flexWrap: 'wrap',
+                    gap: 12,
+                  }}
+                >
+                  <View style={isCompact ? { width: '100%' } : { flex: 1, minWidth: 180 }}>
                     <Input
                       label="Slip / photo title (optional)"
                       value={evidenceTitle}
@@ -402,7 +424,7 @@ export default function CreateLot() {
                       placeholder="Bale photo or scale slip"
                     />
                   </View>
-                  <View style={{ flex: 1, minWidth: 180 }}>
+                  <View style={isCompact ? { width: '100%' } : { flex: 1, minWidth: 180 }}>
                     <Input
                       label="File name (optional)"
                       value={evidenceFileName}
@@ -416,20 +438,22 @@ export default function CreateLot() {
           </View>
 
           <View style={[styles.row, { justifyContent: 'space-between', gap: 10 }]}>
-            <View style={[styles.row, { gap: 10 }]}>
+            <View style={[styles.row, { gap: 8, width: isCompact ? '100%' : undefined }]}>
               <Button
-                label={busy ? 'Submitting…' : 'Post & Submit Lot'}
+                label={busy ? '…' : t.postSubmitBtn}
                 disabled={!formReady || busy}
                 onPress={() => submitLot(true)}
+                style={isCompact ? { flex: 1 } : undefined}
               />
               <Button
                 secondary
-                label="Save as Draft"
+                label={t.saveDraftBtn}
                 disabled={!formReady || busy}
                 onPress={() => submitLot(false)}
+                style={isCompact ? { flex: 1 } : undefined}
               />
             </View>
-            <Button secondary label="Save on device" onPress={saveOffline} />
+            <Button secondary label={t.saveDeviceBtn} onPress={saveOffline} />
           </View>
         </View>
       )}

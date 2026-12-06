@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
-import { Text, View } from 'react-native';
+import { Text, useWindowDimensions, View } from 'react-native';
 import { api, errorMessage, type EvidenceFile, type Site } from '@/lib/api';
+import { useI18n } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 import {
   Button,
@@ -29,7 +30,10 @@ type OrgDetail = {
 };
 
 export default function OrganisationScreen() {
+  const { width } = useWindowDimensions();
+  const isCompact = width < 700;
   const { role, organisationId, refreshMe } = useSession();
+  const { t } = useI18n();
   const [org, setOrg] = useState<OrgDetail | null>(null);
   const [error, setError] = useState('');
   const [okMsg, setOkMsg] = useState('');
@@ -200,9 +204,9 @@ export default function OrganisationScreen() {
   return (
     <Shell>
       <SectionHead
-        eyebrow="ORGANISATION, SITES & PEOPLE"
-        title="Manage company onboarding & site access."
-        description="Internal marketplace verification checks company identity and site ownership before trading. It never represents government accreditation."
+        eyebrow={t.orgEyebrow}
+        title={t.orgTitle}
+        description={t.orgDesc}
       />
 
       {role === 'reviewer' ? (
@@ -241,8 +245,8 @@ export default function OrganisationScreen() {
           )}
 
           {!!org && (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
-              <View style={[styles.card, { flex: 1, minWidth: 280 }]}>
+            <View style={{ flexDirection: isCompact ? 'column' : 'row', flexWrap: 'wrap', gap: 14 }}>
+              <View style={[styles.card, isCompact ? { width: '100%' } : { flex: 1, minWidth: 280 }]}>
                 <Text style={{ fontSize: 18, fontWeight: '800', color: C.ink }}>
                   Sites ({org.sites.length})
                 </Text>
@@ -290,7 +294,7 @@ export default function OrganisationScreen() {
                 )}
               </View>
 
-              <View style={[styles.card, { flex: 1, minWidth: 280 }]}>
+              <View style={[styles.card, isCompact ? { width: '100%' } : { flex: 1, minWidth: 280 }]}>
                 <Text style={{ fontSize: 18, fontWeight: '800', color: C.ink }}>
                   Team memberships ({org.members.length})
                 </Text>
@@ -358,9 +362,9 @@ export default function OrganisationScreen() {
             </View>
           )}
 
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
+          <View style={{ flexDirection: isCompact ? 'column' : 'row', flexWrap: 'wrap', gap: 14 }}>
             {!!org && (
-              <View style={[styles.card, { flex: 1, minWidth: 280 }]}>
+              <View style={[styles.card, isCompact ? { width: '100%' } : { flex: 1, minWidth: 280 }]}>
                 <Text style={{ fontSize: 18, fontWeight: '800', color: C.ink }}>
                   Organisation evidence ({org.evidence.length})
                 </Text>
@@ -397,7 +401,7 @@ export default function OrganisationScreen() {
               </View>
             )}
 
-            <View style={[styles.card, { flex: 1, minWidth: 280 }]}>
+            <View style={[styles.card, isCompact ? { width: '100%' } : { flex: 1, minWidth: 280 }]}>
               <Text style={{ fontSize: 18, fontWeight: '800', color: C.ink }}>
                 Create another organisation
               </Text>

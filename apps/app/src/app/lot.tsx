@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { api, createIdempotencyKey, errorMessage, type LotDetail } from '@/lib/api';
+import { useI18n } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 import {
   Button,
@@ -18,8 +19,11 @@ import {
 } from '@/components/medha';
 
 export default function LotDetailScreen() {
+  const { width } = useWindowDimensions();
+  const isCompact = width < 700;
   const { id } = useLocalSearchParams<{ id: string }>();
   const { role, organisationId, activeOrganisation } = useSession();
+  const { t } = useI18n();
 
   const [lot, setLot] = useState<LotDetail | null>(null);
   const [quantity, setQuantity] = useState('');
@@ -105,22 +109,33 @@ export default function LotDetailScreen() {
     <Shell>
       <Button
         secondary
-        label="← All scrap lots"
+        label={t.backAllLots}
         onPress={() => router.push('/market')}
-        style={{ alignSelf: 'flex-start', marginBottom: 16 }}
+        style={{ alignSelf: 'flex-start', marginBottom: 14 }}
       />
 
       {!!error && <Notice error>{error}</Notice>}
-      {loading && !lot && !error && <Text style={styles.small}>Loading lot details…</Text>}
+      {loading && !lot && !error && <Text style={styles.small}>{t.loadingLot}</Text>}
 
       {!!lot && (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 18 }}>
-          <View style={[styles.card, { flex: 2, minWidth: 290 }]}>
+        <View
+          style={{
+            flexDirection: isCompact ? 'column' : 'row',
+            flexWrap: 'wrap',
+            gap: 16,
+          }}
+        >
+          <View
+            style={[
+              styles.card,
+              isCompact ? { width: '100%' } : { flex: 2, minWidth: 290 },
+            ]}
+          >
             <View style={[styles.row, { justifyContent: 'space-between' }]}>
-              <View style={[styles.row, { gap: 8 }]}>
+              <View style={[styles.row, { gap: 6, flex: 1 }]}>
                 <Pill label={lot.status} />
-                {lot.isIllustrative && <Pill label="Sample" tone="warn" />}
-                {lot.requiresClassificationReview && (
+                {Boolean(lot.isIllustrative) && <Pill label="Sample" tone="warn" />}
+                {Boolean(lot.requiresClassificationReview) && (
                   <Pill label="Specialist Check" tone="bad" />
                 )}
               </View>
@@ -137,29 +152,29 @@ export default function LotDetailScreen() {
 
             {!!lot.reviewReason && (
               <Notice tone={lot.status === 'needs_changes' ? 'error' : 'info'}>
-                Note: {lot.reviewReason}
+                {lot.reviewReason}
               </Notice>
             )}
 
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
-              <View style={{ minWidth: 150, flex: 1 }}>
-                <Text style={styles.small}>AVAILABLE STOCK</Text>
-                <Text style={[styles.heading, { fontSize: 28 }]}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
+              <View style={{ minWidth: 130, flex: 1 }}>
+                <Text style={styles.small}>{t.availableStock}</Text>
+                <Text style={[styles.heading, { fontSize: isCompact ? 24 : 28 }]}>
                   {lot.availableKg.toLocaleString('en-IN')} kg
                 </Text>
                 <Text style={styles.small}>
-                  Min {(lot.minQuantityKg ?? 1).toLocaleString('en-IN')} kg · {lot.measurementBasis || 'measured'}
+                  {t.minOrder} {(lot.minQuantityKg ?? 1).toLocaleString('en-IN')} kg · {lot.measurementBasis || 'measured'}
                 </Text>
               </View>
 
-              <View style={{ minWidth: 150, flex: 1 }}>
-                <Text style={styles.small}>RATE</Text>
-                <Text style={[styles.heading, { fontSize: 28, color: C.accentText }]}>
-                  {lot.pricePerKg === null ? 'On request' : `₹${lot.pricePerKg}/kg`}
+              <View style={{ minWidth: 130, flex: 1 }}>
+                <Text style={styles.small}>{t.rateLabel}</Text>
+                <Text style={[styles.heading, { fontSize: isCompact ? 24 : 28, color: C.accentText }]}>
+                  {lot.pricePerKg === null ? t.rateOnRequest : `₹${lot.pricePerKg}/kg`}
                 </Text>
                 {lot.pricePerKg !== null && (
                   <Text style={styles.small}>
-                    Full lot est. ₹{Math.round(lot.availableKg * lot.pricePerKg).toLocaleString('en-IN')}
+                    {t.fullLotEst} ₹{Math.round(lot.availableKg * lot.pricePerKg).toLocaleString('en-IN')}
                   </Text>
                 )}
               </View>
@@ -169,20 +184,20 @@ export default function LotDetailScreen() {
 
             <View style={{ gap: 6 }}>
               <Text style={styles.body}>
-                Pickup unit: {lot.siteName || `${lot.city} cluster`}
+                {t.pickupUnit}: {lot.siteName || `${lot.city} cluster`}
                 {lot.industrialArea ? ` (${lot.industrialArea})` : ''}
               </Text>
               <Text style={styles.body}>
-                Timings: {lot.availabilityWindow || 'Mon–Sat, business hours'}
+                {t.timings}: {lot.availabilityWindow || 'Mon–Sat'}
               </Text>
             </View>
 
             <Pressable
               onPress={() => setShowDetails((v) => !v)}
-              style={{ minHeight: 36, justifyContent: 'center' }}
+              style={{ minHeight: 34, justifyContent: 'center' }}
             >
               <Text style={{ fontFamily: UI_FONT, fontSize: 12, fontWeight: '700', color: C.accentText }}>
-                {showDetails ? 'Hide notes, slips & timeline −' : 'View notes, slips & timeline +'}
+                {showDetails ? t.hideNotes : t.viewNotes}
               </Text>
             </Pressable>
 
@@ -192,7 +207,6 @@ export default function LotDetailScreen() {
 
                 {!!lot.evidence?.length ? (
                   <View style={{ gap: 8 }}>
-                    <Text style={styles.label}>Attached slips & photos</Text>
                     {lot.evidence.map((ev) => (
                       <View
                         key={ev.id}
@@ -206,7 +220,7 @@ export default function LotDetailScreen() {
                         }}
                       >
                         <View style={[styles.row, { justifyContent: 'space-between' }]}>
-                          <Text style={{ fontWeight: '700', color: C.ink }}>{ev.title}</Text>
+                          <Text style={{ fontWeight: '700', color: C.ink, flex: 1 }}>{ev.title}</Text>
                           <Pill label={ev.status} />
                         </View>
                         <Text style={styles.small}>
@@ -217,15 +231,12 @@ export default function LotDetailScreen() {
                   </View>
                 ) : (
                   <Text style={styles.small}>
-                    {lot.evidenceCount
-                      ? `${lot.evidenceCount} file(s) verified internally.`
-                      : 'No slips attached yet.'}
+                    {lot.evidenceCount ? `${lot.evidenceCount} file(s) attached.` : 'No slips attached yet.'}
                   </Text>
                 )}
 
                 {!!lot.events?.length && (
                   <View style={{ gap: 4 }}>
-                    <Text style={styles.label}>Timeline</Text>
                     {lot.events.map((ev) => (
                       <Text key={ev.id} style={styles.small}>
                         • {ev.eventType.replaceAll('_', ' ')} — {ev.details}
@@ -239,7 +250,7 @@ export default function LotDetailScreen() {
             {isOwnOrg && (lot.status === 'draft' || lot.status === 'needs_changes') && (
               <View style={[styles.row, { marginTop: 8 }]}>
                 <Button
-                  label={busy ? 'Submitting…' : 'Submit for review'}
+                  label={busy ? '…' : 'Submit for review'}
                   onPress={submitDraft}
                   disabled={busy}
                 />
@@ -247,25 +258,32 @@ export default function LotDetailScreen() {
             )}
           </View>
 
-          <View style={[styles.card, { flex: 1, minWidth: 270, alignSelf: 'flex-start' }]}>
-            <Text style={{ fontFamily: FONT.bold, fontSize: 22, color: C.ink }}>Book Stock</Text>
+          <View
+            style={[
+              styles.card,
+              isCompact
+                ? { width: '100%' }
+                : { flex: 1, minWidth: 270, alignSelf: 'flex-start' },
+            ]}
+          >
+            <Text style={{ fontFamily: FONT.bold, fontSize: 22, color: C.ink }}>{t.bookStock}</Text>
 
             {lot.status !== 'published' ? (
               <Notice>Only live lots with available stock can be requested.</Notice>
             ) : !canInquire ? (
               <Notice>
                 {isOwnOrg
-                  ? 'This is your company’s lot. Switch role to Scrap Buyer (top bar) to test booking.'
+                  ? 'This is your company lot. Switch role to Scrap Buyer (top bar) to book.'
                   : 'Switch role to Scrap Buyer (top bar) to request this lot.'}
               </Notice>
             ) : activeOrganisation && activeOrganisation.status !== 'verified' ? (
               <Notice error>
-                {activeOrganisation.name} is {activeOrganisation.status}. Verified company status is needed to send requests.
+                {activeOrganisation.name} is {activeOrganisation.status}. Verified company status is needed.
               </Notice>
             ) : (
               <>
                 <ChipSelect
-                  label="Unit"
+                  label={t.unitLabel}
                   options={[
                     { value: 'kg', label: 'kg' },
                     { value: 'tonnes', label: 'Tonnes' },
@@ -277,7 +295,7 @@ export default function LotDetailScreen() {
                 {unit === 'kg' && (
                   <View style={[styles.row, { gap: 8 }]}>
                     {[
-                      { label: `Min ${(lot.minQuantityKg ?? 100)} kg`, val: String(lot.minQuantityKg ?? 100) },
+                      { label: `Min ${lot.minQuantityKg ?? 100} kg`, val: String(lot.minQuantityKg ?? 100) },
                       { label: `Half ${Math.round(lot.availableKg / 2)} kg`, val: String(Math.round(lot.availableKg / 2)) },
                       { label: `Full ${lot.availableKg} kg`, val: String(lot.availableKg) },
                     ].map((preset) => (
@@ -309,7 +327,7 @@ export default function LotDetailScreen() {
                 )}
 
                 <Input
-                  label={`Quantity needed (${unit})`}
+                  label={`${t.qtyNeeded} (${unit})`}
                   value={quantity}
                   onChangeText={setQuantity}
                   keyboardType="decimal-pad"
@@ -319,20 +337,20 @@ export default function LotDetailScreen() {
                 {estOrderInr !== null && (
                   <View style={{ backgroundColor: C.accentPale, borderRadius: 12, padding: 12 }}>
                     <Text style={{ fontFamily: UI_FONT, fontSize: 14, fontWeight: '700', color: C.accentText }}>
-                      Est. value: ₹{estOrderInr.toLocaleString('en-IN')}
+                      {t.estValue}: ₹{estOrderInr.toLocaleString('en-IN')}
                     </Text>
                   </View>
                 )}
 
                 <Input
-                  label="Pickup note (optional)"
+                  label={t.pickupNoteOptional}
                   value={message}
                   onChangeText={setMessage}
-                  placeholder="e.g. Truck pickup tomorrow 11 AM"
+                  placeholder={t.pickupNotePlaceholder}
                 />
 
                 <Button
-                  label={busy ? 'Sending…' : 'Send Booking Request'}
+                  label={busy ? '…' : t.sendBookingBtn}
                   onPress={inquire}
                   disabled={busy || !Number(quantity)}
                 />
@@ -342,7 +360,7 @@ export default function LotDetailScreen() {
             {!!done && (
               <View style={{ gap: 10 }}>
                 <Notice tone="ok">{done}</Notice>
-                <Button secondary label="Open Orders →" onPress={() => router.push('/activity')} />
+                <Button secondary label={t.openOrdersBtn} onPress={() => router.push('/activity')} />
               </View>
             )}
           </View>

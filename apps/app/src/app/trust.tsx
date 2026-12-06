@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import type { Metadata } from 'expo-router/server';
 import { Text, View } from 'react-native';
+import { useI18n } from '@/lib/i18n';
 import { Button, C, Notice, SectionHead, Shell, styles } from '@/components/medha';
 
 export function generateMetadata(): Metadata {
@@ -20,12 +21,13 @@ const BOUNDARIES = [
 ];
 
 export default function TrustScreen() {
+  const { t } = useI18n();
   return (
     <Shell>
       <SectionHead
-        eyebrow="RULES & TRUST"
-        title="Clear rules for scrap trade & EPR."
-        description="What MedhaVerse helps with — and what stays strictly with regulators and qualified compliance specialists."
+        eyebrow={t.trustEyebrow}
+        title={t.trustTitle}
+        description={t.trustDesc}
       />
 
       <View style={{ gap: 18 }}>

@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { Text, View } from 'react-native';
 import { api, errorMessage } from '@/lib/api';
+import { useI18n } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 import { Button, C, Input, Notice, Pill, SectionHead, Shell, styles } from '@/components/medha';
 
@@ -58,6 +59,7 @@ type Queue = {
 
 export default function Review() {
   const { role } = useSession();
+  const { t } = useI18n();
   const [queue, setQueue] = useState<Queue>({ lots: [], orders: [] });
   const [reasons, setReasons] = useState<Record<string, string>>({});
   const [eprRules, setEprRules] = useState<Record<string, string>>({});
@@ -208,9 +210,9 @@ export default function Review() {
   return (
     <Shell>
       <SectionHead
-        eyebrow="RESTRICTED INTERNAL REVIEW QUEUE"
-        title="Decisions require actor, timestamp & reason."
-        description="Approve or return submitted listings, illustrative demo order checks, organisation verifications, open disputes, and EPR assessments."
+        eyebrow={t.reviewEyebrow}
+        title={t.reviewTitle}
+        description={t.reviewDesc}
       />
 
       {role !== 'reviewer' ? (

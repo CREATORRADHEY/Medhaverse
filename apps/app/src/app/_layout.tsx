@@ -10,6 +10,7 @@ import {
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { LanguageProvider } from '@/lib/i18n';
 import { SessionProvider } from '@/lib/session';
 
 export default function RootLayout() {
@@ -24,15 +25,17 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <SessionProvider>
-        <StatusBar style="dark" />
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: '#FFFFFF' },
-          }}
-        />
-      </SessionProvider>
+      <LanguageProvider>
+        <SessionProvider>
+          <StatusBar style="dark" />
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: '#FFFFFF' },
+            }}
+          />
+        </SessionProvider>
+      </LanguageProvider>
     </SafeAreaProvider>
   );
 }

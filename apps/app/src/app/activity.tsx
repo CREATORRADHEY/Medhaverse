@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { Platform, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import {
   api,
   createIdempotencyKey,
@@ -9,6 +9,7 @@ import {
   type Order,
   type OrderBill,
 } from '@/lib/api';
+import { useI18n } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 import {
   Button,
@@ -30,16 +31,11 @@ type ActiveAction = {
   event: 'picked_up' | 'delivered' | 'accepted' | 'disputed' | 'cancelled';
 } | null;
 
-const ORDER_STEPS = [
-  { key: 'pending_checks', label: 'Check' },
-  { key: 'ready_for_pickup', label: 'Pickup' },
-  { key: 'in_transit', label: 'Transit' },
-  { key: 'delivered', label: 'Delivered' },
-  { key: 'closed', label: 'Done' },
-];
-
 export default function Activity() {
+  const { width } = useWindowDimensions();
+  const isCompact = width < 700;
   const { role, organisationId } = useSession();
+  const { t, lang, translateNextAction } = useI18n();
   const [tab, setTab] = useState<'requests' | 'orders'>('orders');
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
@@ -60,6 +56,23 @@ export default function Activity() {
   >('weight_mismatch');
   const [claimedWeight, setClaimedWeight] = useState('');
   const [actionNote, setActionNote] = useState('');
+
+  const orderSteps =
+    lang === 'hi'
+      ? [
+          { key: 'pending_checks', label: 'जाँच' },
+          { key: 'ready_for_pickup', label: 'पिकअप' },
+          { key: 'in_transit', label: 'रास्ते में' },
+          { key: 'delivered', label: 'डिलीवर' },
+          { key: 'closed', label: 'पूरा' },
+        ]
+      : [
+          { key: 'pending_checks', label: 'Check' },
+          { key: 'ready_for_pickup', label: 'Pickup' },
+          { key: 'in_transit', label: 'Transit' },
+          { key: 'delivered', label: 'Delivered' },
+          { key: 'closed', label: 'Done' },
+        ];
 
   const load = useCallback(async () => {
     if (!organisationId || role === 'reviewer') {
@@ -107,7 +120,7 @@ export default function Activity() {
         organisationId,
         idempotencyKey: createIdempotencyKey(`accept-${id}`),
       });
-      setOkMsg('Request accepted and stock locked. Track pickup under Orders.');
+      setOkMsg('Request accepted and stock locked.');
       setTab('orders');
       await load();
     } catch (e) {
@@ -244,30 +257,29 @@ h1{margin:0 0 6px}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{
   return (
     <Shell>
       <SectionHead
-        eyebrow="ORDERS & PICKUPS"
-        title="Manage requests and deliveries."
-        description="Accept booking requests, enter truck & challan weights, and confirm delivery."
+        eyebrow={t.ordersEyebrow}
+        title={t.ordersTitle}
+        description={t.ordersDesc}
       />
 
       {role === 'reviewer' ? (
         <View style={[styles.card, { maxWidth: 620 }]}>
           <Text style={styles.body}>
-            Reviewers approve pending gate checks and disputes in the Review Queue.
+            Reviewers approve pending gate checks and disputes in Review Queue.
           </Text>
           <Button label="Open review queue" onPress={() => router.push('/review')} />
         </View>
       ) : (
-        <View style={{ gap: 18 }}>
+        <View style={{ gap: 14 }}>
           {!!error && <Notice error>{error}</Notice>}
           {!!okMsg && <Notice tone="ok">{okMsg}</Notice>}
 
-          {/* Clean 2-tab switcher */}
-          <View style={[styles.row, { gap: 10 }]}>
+          <View style={[styles.row, { gap: 8 }]}>
             {[
-              { key: 'orders' as const, label: `Orders (${orders.length})` },
+              { key: 'orders' as const, label: `${t.ordersTab} (${orders.length})` },
               {
                 key: 'requests' as const,
-                label: `Booking Requests (${inquiries.length})${pendingInqCount ? ` · ${pendingInqCount} new` : ''}`,
+                label: `${t.requestsTab} (${inquiries.length})${pendingInqCount ? ` · ${pendingInqCount} ${t.newTag}` : ''}`,
               },
             ].map((item) => {
               const active = tab === item.key;
@@ -276,8 +288,8 @@ h1{margin:0 0 6px}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{
                   key={item.key}
                   onPress={() => setTab(item.key)}
                   style={{
-                    minHeight: 42,
-                    paddingHorizontal: 18,
+                    minHeight: 40,
+                    paddingHorizontal: 14,
                     borderRadius: 999,
                     backgroundColor: active ? C.ink : C.white,
                     borderWidth: 1,
@@ -307,16 +319,16 @@ h1{margin:0 0 6px}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{
               {!loading && !inquiries.length && (
                 <EmptyState
                   title="No booking requests yet"
-                  description="Buyers can request stock from Buy Scrap, or sellers can share their lot."
-                  actionLabel="Browse scrap lots"
+                  description="Buyers can request stock from Buy Scrap."
+                  actionLabel={t.browseLotsBtn}
                   onAction={() => router.push('/market')}
                 />
               )}
               {inquiries.map((i) => (
                 <View key={i.id} style={styles.card}>
-                  <View style={[styles.row, { justifyContent: 'space-between' }]}>
-                    <View style={{ gap: 2 }}>
-                      <Text style={{ fontFamily: FONT.bold, fontSize: 20, color: C.ink }}>
+                  <View style={[styles.row, { justifyContent: 'space-between', flexWrap: 'nowrap' }]}>
+                    <View style={{ gap: 2, flex: 1 }}>
+                      <Text style={{ fontFamily: FONT.bold, fontSize: 19, color: C.ink }}>
                         {i.material}
                       </Text>
                       <Text style={styles.small}>
@@ -335,13 +347,13 @@ h1{margin:0 0 6px}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{
                       {canActAsSeller && i.seller_id === organisationId && (
                         <>
                           <Button
-                            label={busy === i.id ? 'Locking…' : 'Accept & Lock Stock'}
+                            label={busy === i.id ? '…' : t.acceptLockBtn}
                             disabled={!!busy}
                             onPress={() => acceptInquiry(i.id)}
                           />
                           <Button
                             secondary
-                            label="Decline"
+                            label={t.declineBtn}
                             disabled={!!busy}
                             onPress={() => declineOrCancelInquiry(i.id, 'decline')}
                           />
@@ -350,7 +362,7 @@ h1{margin:0 0 6px}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{
                       {canActAsBuyer && i.buyer_id === organisationId && (
                         <Button
                           secondary
-                          label="Cancel request"
+                          label={t.cancelReqBtn}
                           disabled={!!busy}
                           onPress={() => declineOrCancelInquiry(i.id, 'cancel')}
                         />
@@ -363,34 +375,40 @@ h1{margin:0 0 6px}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{
           )}
 
           {tab === 'orders' && (
-            <View style={{ gap: 14 }}>
+            <View style={{ gap: 12 }}>
               {activeBill && (
                 <View
                   style={[
                     styles.card,
-                    { backgroundColor: C.creamSoft, borderColor: C.accent, borderWidth: 1.5, gap: 12 },
+                    { backgroundColor: C.creamSoft, borderColor: C.accent, borderWidth: 1.5, gap: 10 },
                   ]}
                 >
-                  <View style={[styles.row, { justifyContent: 'space-between' }]}>
-                    <View>
-                      <Text style={styles.eyebrow}>ORDER BILL &amp; DISPATCH SLIP</Text>
-                      <Text style={{ fontFamily: FONT.bold, fontSize: 22, color: C.ink }}>
+                  <View style={[styles.row, { justifyContent: 'space-between', flexWrap: 'nowrap' }]}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.eyebrow}>{t.billBanner}</Text>
+                      <Text style={{ fontFamily: FONT.bold, fontSize: 21, color: C.ink }}>
                         {activeBill.billNumber}
                       </Text>
                     </View>
                     <Pill label={activeBill.orderStatus} />
                   </View>
 
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
-                    <View style={{ flex: 1, minWidth: 200, gap: 2 }}>
-                      <Text style={styles.label}>Seller</Text>
+                  <View
+                    style={{
+                      flexDirection: isCompact ? 'column' : 'row',
+                      flexWrap: 'wrap',
+                      gap: 12,
+                    }}
+                  >
+                    <View style={isCompact ? { width: '100%' } : { flex: 1, minWidth: 200 }}>
+                      <Text style={styles.label}>{t.sellerLabel}</Text>
                       <Text style={styles.body}>{activeBill.seller.name}</Text>
                       <Text style={styles.small}>
                         {activeBill.seller.siteName || ''} ({activeBill.seller.city}, {activeBill.seller.state})
                       </Text>
                     </View>
-                    <View style={{ flex: 1, minWidth: 200, gap: 2 }}>
-                      <Text style={styles.label}>Buyer</Text>
+                    <View style={isCompact ? { width: '100%' } : { flex: 1, minWidth: 200 }}>
+                      <Text style={styles.label}>{t.buyerLabel}</Text>
                       <Text style={styles.body}>{activeBill.buyer.name}</Text>
                       <Text style={styles.small}>
                         {activeBill.buyer.city}, {activeBill.buyer.state}
@@ -401,7 +419,7 @@ h1{margin:0 0 6px}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{
                   <View style={styles.divider} />
 
                   <View style={[styles.row, { justifyContent: 'space-between' }]}>
-                    <View style={{ gap: 2 }}>
+                    <View style={{ flex: 1, minWidth: 160, gap: 2 }}>
                       <Text style={{ fontFamily: UI_FONT, fontWeight: '800', fontSize: 16, color: C.ink }}>
                         {activeBill.material}
                       </Text>
@@ -410,10 +428,10 @@ h1{margin:0 0 6px}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{
                         {activeBill.unitPriceInr != null ? ` × ₹${activeBill.unitPriceInr}/kg` : ''}
                       </Text>
                     </View>
-                    <Text style={{ fontFamily: UI_FONT, fontWeight: '800', fontSize: 24, color: C.accentText }}>
+                    <Text style={{ fontFamily: UI_FONT, fontWeight: '800', fontSize: 22, color: C.accentText }}>
                       {activeBill.subtotalInr != null
                         ? `₹${activeBill.subtotalInr.toLocaleString('en-IN')}`
-                        : 'Rate pending'}
+                        : '—'}
                     </Text>
                   </View>
 
@@ -435,9 +453,9 @@ h1{margin:0 0 6px}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{
 
                   <View style={styles.row}>
                     {Platform.OS === 'web' && (
-                      <Button label="Download Bill Slip" onPress={() => downloadBillSlip(activeBill)} />
+                      <Button label={t.downloadBillBtn} onPress={() => downloadBillSlip(activeBill)} />
                     )}
-                    <Button secondary label="Close Bill" onPress={() => setActiveBill(null)} />
+                    <Button secondary label={t.closeBillBtn} onPress={() => setActiveBill(null)} />
                   </View>
                 </View>
               )}
@@ -446,28 +464,28 @@ h1{margin:0 0 6px}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{
                 <EmptyState
                   title="No active orders yet"
                   description="Accepted buyer requests become orders here for pickup and delivery tracking."
-                  actionLabel="Check booking requests"
+                  actionLabel={t.requestsTab}
                   onAction={() => setTab('requests')}
                 />
               )}
 
               {orders.map((o) => {
-                const stageIdx = ORDER_STEPS.findIndex((s) => s.key === o.status);
+                const stageIdx = orderSteps.findIndex((s) => s.key === o.status);
                 const permitted = o.permittedActions ?? [];
                 const isActionOpen = activeAction?.orderId === o.id;
                 const showLog = Boolean(expandedTimeline[o.id]);
 
                 return (
                   <View key={o.id} style={styles.card}>
-                    <View style={[styles.row, { justifyContent: 'space-between' }]}>
-                      <View style={{ gap: 2 }}>
-                        <Text style={{ fontFamily: FONT.bold, fontSize: 20, color: C.ink }}>
+                    <View style={[styles.row, { justifyContent: 'space-between', flexWrap: 'nowrap' }]}>
+                      <View style={{ gap: 2, flex: 1 }}>
+                        <Text style={{ fontFamily: FONT.bold, fontSize: 19, color: C.ink }}>
                           {o.material}
                         </Text>
                         <Text style={styles.small}>
                           {Number(o.quantity_kg).toLocaleString('en-IN')} kg
                           {o.estimatedValueInr != null
-                            ? ` · Est. ₹${o.estimatedValueInr.toLocaleString('en-IN')}`
+                            ? ` · ${t.estPrefix} ₹${o.estimatedValueInr.toLocaleString('en-IN')}`
                             : ''}{' '}
                           · {o.site_name || o.city || 'Rajasthan'}
                         </Text>
@@ -475,9 +493,8 @@ h1{margin:0 0 6px}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{
                       <Pill label={o.status} />
                     </View>
 
-                    {/* Clean 5-step progress chips */}
-                    <View style={[styles.row, { gap: 6 }]}>
-                      {ORDER_STEPS.map((stage, idx) => {
+                    <View style={[styles.row, { gap: 5 }]}>
+                      {orderSteps.map((stage, idx) => {
                         const reached =
                           stageIdx >= idx && o.status !== 'cancelled' && o.status !== 'disputed';
                         const current = o.status === stage.key;
@@ -485,8 +502,8 @@ h1{margin:0 0 6px}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{
                           <View
                             key={stage.key}
                             style={{
-                              paddingHorizontal: 10,
-                              paddingVertical: 5,
+                              paddingHorizontal: isCompact ? 8 : 10,
+                              paddingVertical: 4,
                               borderRadius: 8,
                               backgroundColor: current ? C.ink : reached ? C.okBg : C.soft,
                             }}
@@ -508,7 +525,7 @@ h1{margin:0 0 6px}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{
 
                     {!!o.nextActionLabel && (
                       <Text style={{ fontFamily: UI_FONT, fontSize: 13, fontWeight: '700', color: C.accentText }}>
-                        Next: {o.nextActionLabel}
+                        {t.nextPrefix} {translateNextAction(o.nextActionLabel)}
                       </Text>
                     )}
 
@@ -522,7 +539,7 @@ h1{margin:0 0 6px}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{
 
                     {o.status === 'pending_checks' && (
                       <Notice tone="warn">
-                        Waiting for Reviewer to approve gate checks (switch role to Reviewer → Review to approve in demo).
+                        Waiting for Reviewer to approve gate checks.
                       </Notice>
                     )}
 
@@ -533,24 +550,24 @@ h1{margin:0 0 6px}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{
                     )}
 
                     {!isActionOpen && (
-                      <View style={styles.row}>
+                      <View style={[styles.row, { gap: 8 }]}>
                         {permitted.includes('picked_up') && canActAsSeller && (
                           <Button
-                            label="Mark Picked Up"
+                            label={t.markPickedUpBtn}
                             disabled={!!busy}
                             onPress={() => openOrderAction(o, 'picked_up')}
                           />
                         )}
                         {permitted.includes('delivered') && canActAsSeller && (
                           <Button
-                            label="Mark Delivered"
+                            label={t.markDeliveredBtn}
                             disabled={!!busy}
                             onPress={() => openOrderAction(o, 'delivered')}
                           />
                         )}
                         {permitted.includes('accepted') && canActAsBuyer && (
                           <Button
-                            label="Confirm Receipt"
+                            label={t.confirmReceiptBtn}
                             disabled={!!busy}
                             onPress={() => openOrderAction(o, 'accepted')}
                           />
@@ -558,7 +575,7 @@ h1{margin:0 0 6px}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{
                         {permitted.includes('disputed') && canActAsBuyer && (
                           <Button
                             secondary
-                            label="Flag Weight Issue"
+                            label={t.flagIssueBtn}
                             disabled={!!busy}
                             onPress={() => openOrderAction(o, 'disputed')}
                           />
@@ -566,14 +583,14 @@ h1{margin:0 0 6px}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{
                         {permitted.includes('cancel') && (
                           <Button
                             secondary
-                            label="Cancel"
+                            label={t.cancelBtn}
                             disabled={!!busy}
                             onPress={() => openOrderAction(o, 'cancelled')}
                           />
                         )}
                         <Button
                           secondary
-                          label={busy === o.id ? 'Loading…' : 'Generate Bill'}
+                          label={busy === o.id ? '…' : t.generateBillBtn}
                           disabled={!!busy}
                           onPress={() => loadBill(o.id)}
                         />
@@ -604,8 +621,14 @@ h1{margin:0 0 6px}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{
                         </Text>
 
                         {['picked_up', 'delivered', 'accepted'].includes(activeAction.event) && (
-                          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-                            <View style={{ flex: 1, minWidth: 140 }}>
+                          <View
+                            style={{
+                              flexDirection: isCompact ? 'column' : 'row',
+                              flexWrap: 'wrap',
+                              gap: 10,
+                            }}
+                          >
+                            <View style={isCompact ? { width: '100%' } : { flex: 1, minWidth: 140 }}>
                               <Input
                                 label={`Actual weight (${unitInput})`}
                                 value={qtyInput}
@@ -613,9 +636,9 @@ h1{margin:0 0 6px}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{
                                 keyboardType="decimal-pad"
                               />
                             </View>
-                            <View style={{ flex: 1, minWidth: 140 }}>
+                            <View style={isCompact ? { width: '100%' } : { flex: 1, minWidth: 140 }}>
                               <ChipSelect
-                                label="Unit"
+                                label={t.unitLabel}
                                 options={[
                                   { value: 'kg', label: 'kg' },
                                   { value: 'tonnes', label: 'Tonnes' },
@@ -628,8 +651,14 @@ h1{margin:0 0 6px}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{
                         )}
 
                         {activeAction.event === 'picked_up' && (
-                          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-                            <View style={{ flex: 1, minWidth: 150 }}>
+                          <View
+                            style={{
+                              flexDirection: isCompact ? 'column' : 'row',
+                              flexWrap: 'wrap',
+                              gap: 10,
+                            }}
+                          >
+                            <View style={isCompact ? { width: '100%' } : { flex: 1, minWidth: 150 }}>
                               <Input
                                 label="Vehicle no. (optional)"
                                 value={vehicleRef}
@@ -637,7 +666,7 @@ h1{margin:0 0 6px}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{
                                 placeholder="RJ14-TR-4402"
                               />
                             </View>
-                            <View style={{ flex: 1, minWidth: 150 }}>
+                            <View style={isCompact ? { width: '100%' } : { flex: 1, minWidth: 150 }}>
                               <Input
                                 label="Challan / slip no. (optional)"
                                 value={challanRef}
@@ -680,13 +709,13 @@ h1{margin:0 0 6px}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{
 
                         <View style={styles.row}>
                           <Button
-                            label={busy === o.id ? 'Saving…' : 'Confirm'}
+                            label={busy === o.id ? '…' : t.confirmBtn}
                             disabled={!!busy}
                             onPress={submitOrderEvent}
                           />
                           <Button
                             secondary
-                            label="Close"
+                            label={t.closeBtn}
                             onPress={() => setActiveAction(null)}
                           />
                         </View>
@@ -700,7 +729,7 @@ h1{margin:0 0 6px}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{
                         }
                       >
                         <Text style={{ fontFamily: UI_FONT, fontSize: 12, fontWeight: '700', color: C.muted }}>
-                          {showLog ? 'Hide gate log ▲' : 'Show gate & challan log ▼'}
+                          {showLog ? t.hideLog : t.showLog}
                         </Text>
                       </Pressable>
                     )}

@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
-import { Text, View } from 'react-native';
+import { Text, useWindowDimensions, View } from 'react-native';
 import { api, errorMessage, type Category, type LedgerResponse, type Site } from '@/lib/api';
+import { useI18n } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 import {
   Button,
@@ -16,7 +17,10 @@ import {
 } from '@/components/medha';
 
 export default function LedgerScreen() {
+  const { width } = useWindowDimensions();
+  const isCompact = width < 700;
   const { role, organisationId } = useSession();
+  const { t } = useI18n();
   const [ledger, setLedger] = useState<LedgerResponse | null>(null);
   const [sites, setSites] = useState<Site[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -102,9 +106,9 @@ export default function LedgerScreen() {
   return (
     <Shell>
       <SectionHead
-        eyebrow="SITE MATERIAL LEDGER"
-        title="Separate measurement, handoff & processing."
-        description="Site-specific, stream-specific append-only history. User-entered generation is self-reported until backed by evidence, and pickup never implies final recycling."
+        eyebrow={t.ledgerEyebrow}
+        title={t.ledgerTitle}
+        description={t.ledgerDesc}
       />
 
       {role === 'reviewer' ? (
@@ -140,11 +144,11 @@ export default function LedgerScreen() {
                   ['Rejected', ledger.summary.rejectedKg],
                   ['Processed confirmed', ledger.summary.processedConfirmedKg],
                 ].map(([label, val]) => (
-                  <View key={String(label)} style={[styles.card, { flexBasis: 165, flexGrow: 1, padding: 14 }]}>
+                  <View key={String(label)} style={[styles.card, { flexBasis: isCompact ? 140 : 165, flexGrow: 1, padding: 12 }]}>
                     <Text style={{ fontSize: 11, fontWeight: '700', color: C.muted, textTransform: 'uppercase' }}>
                       {label}
                     </Text>
-                    <Text style={{ fontSize: 22, fontWeight: '800', color: C.ink }}>
+                    <Text style={{ fontSize: isCompact ? 19 : 22, fontWeight: '800', color: C.ink }}>
                       {Number(val).toLocaleString('en-IN')} kg
                     </Text>
                   </View>

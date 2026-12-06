@@ -4,6 +4,7 @@ import type { Metadata } from 'expo-router/server';
 import { Pressable, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { api, errorMessage, type Category, type Lot } from '@/lib/api';
+import { useI18n } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 import {
   Button,
@@ -28,17 +29,11 @@ export function generateMetadata(): Metadata {
   };
 }
 
-const CITY_CHIPS = [
-  { value: '', label: 'All cities' },
-  { value: 'Jaipur', label: 'Jaipur' },
-  { value: 'Bhiwadi', label: 'Bhiwadi' },
-  { value: 'Jodhpur', label: 'Jodhpur' },
-];
-
 export default function Market() {
   const { width } = useWindowDimensions();
   const isCompact = width < 700;
   const { role } = useSession();
+  const { t } = useI18n();
   const [lots, setLots] = useState<Lot[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [total, setTotal] = useState(0);
@@ -74,9 +69,7 @@ export default function Market() {
         if (minQty.trim() && Number(minQty) > 0) {
           queryPairs.push(['minQuantityKg', String(Number(minQty))]);
         }
-        const qs = queryPairs
-          .map(([k, v]) => `${k}=${encodeURIComponent(v)}`)
-          .join('&');
+        const qs = queryPairs.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
 
         const r = await api<{ items: Lot[]; total: number; hasMore: boolean }>(
           role,
@@ -107,20 +100,27 @@ export default function Market() {
     setMinQty('');
   };
 
+  const cityChips = [
+    { value: '', label: t.allCities },
+    { value: 'Jaipur', label: 'Jaipur' },
+    { value: 'Bhiwadi', label: 'Bhiwadi' },
+    { value: 'Jodhpur', label: 'Jodhpur' },
+  ];
+
   const categoryOptions = [
-    { value: '', label: 'All materials' },
+    { value: '', label: t.allMaterials },
     ...categories.map((c) => ({ value: c.slug, label: c.label.split('&')[0].trim() })),
   ];
 
   return (
     <Shell>
       <SectionHead
-        eyebrow="BUY SCRAP"
-        title="Find factory scrap lots."
-        description="Search by material, city, or weight. Send a quantity request to lock stock."
+        eyebrow={t.marketEyebrow}
+        title={t.marketTitle}
+        description={t.marketDesc}
       />
 
-      <View style={[styles.card, { marginBottom: 20, gap: 14 }]}>
+      <View style={[styles.card, { marginBottom: 16, gap: 12 }]}>
         <View
           style={{
             flexDirection: 'row',
@@ -131,31 +131,31 @@ export default function Market() {
             borderColor: C.line,
             borderRadius: 14,
             paddingHorizontal: 14,
-            minHeight: 48,
+            minHeight: 46,
           }}
         >
           <Ionicons name="search-outline" size={18} color={C.muted} />
           <TextInput
-            accessibilityLabel="Search scrap lots"
+            accessibilityLabel={t.searchPlaceholder}
             value={query}
             onChangeText={setQuery}
             onSubmitEditing={() => load(0, false)}
-            placeholder="Search cardboard, steel, HDPE, Sitapura..."
+            placeholder={t.searchPlaceholder}
             placeholderTextColor="#78787D"
             style={{ flex: 1, fontFamily: UI_FONT, fontSize: 15, color: C.ink }}
           />
-          {!!query && (
+          {Boolean(query) && (
             <Pressable onPress={() => setQuery('')} accessibilityLabel="Clear search">
               <Ionicons name="close-circle" size={18} color={C.muted} />
             </Pressable>
           )}
         </View>
 
-        <ChipSelect label="City" options={CITY_CHIPS} value={location} onChange={setLocation} />
+        <ChipSelect label={t.cityLabel} options={cityChips} value={location} onChange={setLocation} />
 
         {categories.length > 0 && (
           <ChipSelect
-            label="Material type"
+            label={t.materialTypeLabel}
             options={categoryOptions}
             value={category}
             onChange={setCategory}
@@ -163,9 +163,9 @@ export default function Market() {
         )}
 
         {showMoreFilters && (
-          <View style={{ maxWidth: 260 }}>
+          <View style={{ maxWidth: isCompact ? undefined : 260 }}>
             <Input
-              label="Minimum available (kg)"
+              label={t.minAvailableLabel}
               value={minQty}
               onChangeText={setMinQty}
               keyboardType="decimal-pad"
@@ -175,39 +175,45 @@ export default function Market() {
         )}
 
         <View style={[styles.row, { justifyContent: 'space-between' }]}>
-          <View style={[styles.row, { gap: 10 }]}>
-            <Button label="Search" onPress={() => load(0, false)} />
+          <View style={[styles.row, { gap: 8 }]}>
+            <Button label={t.searchBtn} onPress={() => load(0, false)} />
             {Boolean(query || category || location || minQty) && (
-              <Button secondary label="Clear" onPress={clearFilters} />
+              <Button secondary label={t.clearBtn} onPress={clearFilters} />
             )}
             <Pressable
               onPress={() => setShowMoreFilters((v) => !v)}
-              style={{ minHeight: 40, justifyContent: 'center', paddingHorizontal: 8 }}
+              style={{ minHeight: 38, justifyContent: 'center', paddingHorizontal: 6 }}
             >
               <Text style={{ fontFamily: UI_FONT, fontSize: 12, fontWeight: '700', color: C.accentText }}>
-                {showMoreFilters ? 'Less filters −' : 'Min kg filter +'}
+                {showMoreFilters ? t.lessFilters : t.minKgFilter}
               </Text>
             </Pressable>
           </View>
           <Text style={styles.small}>
-            {total} {total === 1 ? 'lot' : 'lots'} available
+            {total} {total === 1 ? t.lotAvailable : t.lotsAvailable}
           </Text>
         </View>
       </View>
 
       {!!error && <Notice error>{error}</Notice>}
-      {loading && <Text style={[styles.small, { marginBottom: 12 }]}>Loading scrap lots…</Text>}
+      {loading && <Text style={[styles.small, { marginBottom: 12 }]}>{t.loadingLots}</Text>}
 
       {!loading && !lots.length && !error && (
         <EmptyState
-          title="No lots match those filters"
-          description="Try clearing your city or material filters, or post a new lot from Sell."
-          actionLabel="Show all lots"
+          title={t.noLotsTitle}
+          description={t.noLotsDesc}
+          actionLabel={t.showAllLots}
           onAction={clearFilters}
         />
       )}
 
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
+      <View
+        style={{
+          flexDirection: isCompact ? 'column' : 'row',
+          flexWrap: 'wrap',
+          gap: 12,
+        }}
+      >
         {lots.map((lot) => {
           const estTotal =
             lot.totalValueInr ??
@@ -222,9 +228,9 @@ export default function Market() {
                   : { flexBasis: 310, flexGrow: 1, maxWidth: 560, justifyContent: 'space-between' },
               ]}
             >
-              <View style={{ gap: 10 }}>
+              <View style={{ gap: 8 }}>
                 <View style={[styles.row, { justifyContent: 'space-between' }]}>
-                  <View style={[styles.row, { gap: 6 }]}>
+                  <View style={[styles.row, { gap: 6, flex: 1 }]}>
                     <Pill label={lot.status} />
                     {Boolean(lot.isIllustrative) && <Pill label="Sample" tone="warn" />}
                   </View>
@@ -233,12 +239,12 @@ export default function Market() {
                   </Text>
                 </View>
 
-                <Text style={{ fontFamily: FONT.bold, fontSize: 22, color: C.ink }}>
+                <Text style={{ fontFamily: FONT.bold, fontSize: 21, color: C.ink }}>
                   {lot.material}
                 </Text>
 
                 <Text style={styles.small} numberOfLines={2}>
-                  {lot.condition} · Min {(lot.minQuantityKg ?? 1).toLocaleString('en-IN')} kg
+                  {lot.condition} · {t.minOrder} {(lot.minQuantityKg ?? 1).toLocaleString('en-IN')} kg
                   {lot.measurementBasis ? ` · ${lot.measurementBasis}` : ''}
                 </Text>
               </View>
@@ -263,14 +269,14 @@ export default function Market() {
                   />
                 </View>
 
-                <View style={[styles.row, { justifyContent: 'space-between' }]}>
-                  <View>
+                <View style={[styles.row, { justifyContent: 'space-between', flexWrap: 'nowrap' }]}>
+                  <View style={{ flex: 1 }}>
                     <Text style={{ fontFamily: UI_FONT, fontWeight: '800', fontSize: 20, color: C.accentText }}>
-                      {lot.pricePerKg != null ? `₹${lot.pricePerKg}/kg` : 'Rate on request'}
+                      {lot.pricePerKg != null ? `₹${lot.pricePerKg}/kg` : t.rateOnRequest}
                     </Text>
                     <Text style={styles.small}>
-                      {lot.availableKg.toLocaleString('en-IN')} kg ready
-                      {estTotal != null ? ` · Est. ₹${estTotal.toLocaleString('en-IN')}` : ''}
+                      {lot.availableKg.toLocaleString('en-IN')} {t.kgReady}
+                      {estTotal != null ? ` · ${t.estPrefix} ₹${estTotal.toLocaleString('en-IN')}` : ''}
                     </Text>
                   </View>
                   <CircleArrowButton
@@ -287,7 +293,7 @@ export default function Market() {
 
       {hasMore && (
         <View style={{ marginTop: 18, alignItems: 'center' }}>
-          <Button secondary label="Load more lots" onPress={() => load(lots.length, true)} />
+          <Button secondary label={t.loadMore} onPress={() => load(lots.length, true)} />
         </View>
       )}
     </Shell>

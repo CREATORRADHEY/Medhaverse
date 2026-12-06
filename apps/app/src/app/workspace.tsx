@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
-import { Text, View } from 'react-native';
+import { Text, useWindowDimensions, View } from 'react-native';
 import { api, errorMessage, type LedgerResponse, type Lot } from '@/lib/api';
+import { useI18n } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 import {
   Button,
@@ -17,7 +18,10 @@ import {
 } from '@/components/medha';
 
 export default function Workspace() {
+  const { width } = useWindowDimensions();
+  const isCompact = width < 700;
   const { role, organisationId, activeOrganisation } = useSession();
+  const { t } = useI18n();
   const [lots, setLots] = useState<Lot[]>([]);
   const [ledger, setLedger] = useState<LedgerResponse | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -114,26 +118,26 @@ export default function Workspace() {
   return (
     <Shell>
       <SectionHead
-        eyebrow="MY LOTS & COMPANY"
+        eyebrow={t.lotsEyebrow}
         title={
           role === 'buyer'
-            ? 'Buyer workspace.'
+            ? t.lotsTitleBuyer
             : role === 'compliance'
-              ? 'Compliance & EPR.'
+              ? t.lotsTitleCompliance
               : role === 'reviewer'
-                ? 'Reviewer queue.'
-                : 'Your factory scrap lots.'
+                ? t.lotsTitleReviewer
+                : t.lotsTitleOwner
         }
-        description="Post and manage lots, or open your site stock log, factory units, and EPR intake."
+        description={t.lotsDesc}
       />
 
       {role === 'reviewer' ? (
         <View style={[styles.card, { maxWidth: 560 }]}>
-          <Text style={styles.body}>Open the Review Queue to approve lots, checks, and companies.</Text>
+          <Text style={styles.body}>Open Review Queue to approve lots, checks, and companies.</Text>
           <Button label="Open review queue" onPress={() => router.push('/review')} />
         </View>
       ) : (
-        <View style={{ gap: 18 }}>
+        <View style={{ gap: 14 }}>
           {!!activeOrganisation && activeOrganisation.status !== 'verified' && (
             <Notice tone={activeOrganisation.status === 'suspended' ? 'error' : 'warn'}>
               {activeOrganisation.name} is {activeOrganisation.status}. Verification is needed before posting live lots.
@@ -142,33 +146,33 @@ export default function Workspace() {
 
           {!!error && <Notice error>{error}</Notice>}
 
-          <View style={[styles.row, { gap: 10 }]}>
-            {canManageLots && <Button label="+ Post Scrap" onPress={() => router.push('/create')} />}
-            <Button secondary label="Stock Log" onPress={() => router.push('/ledger')} />
-            <Button secondary label="Company & Sites" onPress={() => router.push('/organisation')} />
+          <View style={[styles.row, { gap: 8 }]}>
+            {canManageLots && <Button label={t.postScrapBtn} onPress={() => router.push('/create')} />}
+            <Button secondary label={t.stockLogBtn} onPress={() => router.push('/ledger')} />
+            <Button secondary label={t.companySitesBtn} onPress={() => router.push('/organisation')} />
             {(role === 'producer' || role === 'compliance') && (
-              <Button secondary label="EPR Intake" onPress={() => router.push('/epr')} />
+              <Button secondary label={t.eprIntakeBtn} onPress={() => router.push('/epr')} />
             )}
           </View>
 
           {!!ledger && (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-              <View style={[styles.card, { flex: 1, minWidth: 160 }]}>
-                <Text style={styles.small}>TOTAL LOTS</Text>
-                <Text style={[styles.heading, { fontSize: 30 }]}>{lots.length}</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+              <View style={[styles.card, { flex: 1, minWidth: isCompact ? 100 : 160, padding: isCompact ? 12 : 18 }]}>
+                <Text style={styles.small}>{t.totalLotsStat}</Text>
+                <Text style={[styles.heading, { fontSize: isCompact ? 22 : 30 }]}>{lots.length}</Text>
               </View>
-              <View style={[styles.card, { flex: 1, minWidth: 160 }]}>
-                <Text style={styles.small}>BOOKED</Text>
-                <Text style={[styles.heading, { fontSize: 30 }]}>
+              <View style={[styles.card, { flex: 1, minWidth: isCompact ? 100 : 160, padding: isCompact ? 12 : 18 }]}>
+                <Text style={styles.small}>{t.bookedStat}</Text>
+                <Text style={[styles.heading, { fontSize: isCompact ? 22 : 30 }]}>
                   {ledger.summary.allocatedKg.toLocaleString('en-IN')}{' '}
-                  <Text style={{ fontSize: 14 }}>kg</Text>
+                  <Text style={{ fontSize: 13 }}>kg</Text>
                 </Text>
               </View>
-              <View style={[styles.card, { flex: 1, minWidth: 160 }]}>
-                <Text style={styles.small}>DELIVERED & ACCEPTED</Text>
-                <Text style={[styles.heading, { fontSize: 30, color: C.accentText }]}>
+              <View style={[styles.card, { flex: 1, minWidth: isCompact ? 100 : 160, padding: isCompact ? 12 : 18 }]}>
+                <Text style={styles.small}>{t.acceptedStat}</Text>
+                <Text style={[styles.heading, { fontSize: isCompact ? 22 : 30, color: C.accentText }]}>
                   {ledger.closedExchangeKg.toLocaleString('en-IN')}{' '}
-                  <Text style={{ fontSize: 14 }}>kg</Text>
+                  <Text style={{ fontSize: 13 }}>kg</Text>
                 </Text>
               </View>
             </View>
@@ -178,23 +182,23 @@ export default function Workspace() {
             <EmptyState
               title="Ready to buy sorted scrap?"
               description="Search live lots in Buy Scrap or track your bookings under Orders."
-              actionLabel="Browse scrap lots"
+              actionLabel={t.browseLotsBtn}
               onAction={() => router.push('/market')}
             />
           ) : role === 'compliance' ? (
             <EmptyState
               title="Compliance & Site Records"
-              description="Open EPR Intake for legal applicability or check site stock logs."
-              actionLabel="Open EPR Intake"
+              description="Open EPR Intake for applicability or check site stock logs."
+              actionLabel={t.eprIntakeBtn}
               onAction={() => router.push('/epr')}
             />
           ) : loading ? (
-            <Text style={styles.small}>Loading lots…</Text>
+            <Text style={styles.small}>Loading…</Text>
           ) : !lots.length ? (
             <EmptyState
               title="No lots posted yet"
               description="Post your factory scrap material, weight, and rate per kg in one screen."
-              actionLabel="+ Post Scrap"
+              actionLabel={t.postScrapBtn}
               onAction={() => router.push('/create')}
             />
           ) : (
@@ -204,9 +208,9 @@ export default function Workspace() {
                 const editable = lot.status === 'draft' || lot.status === 'needs_changes';
                 return (
                   <View key={lot.id} style={styles.card}>
-                    <View style={[styles.row, { justifyContent: 'space-between' }]}>
-                      <View style={{ gap: 2 }}>
-                        <Text style={{ fontFamily: FONT.bold, color: C.ink, fontSize: 20 }}>
+                    <View style={[styles.row, { justifyContent: 'space-between', flexWrap: 'nowrap' }]}>
+                      <View style={{ gap: 2, flex: 1 }}>
+                        <Text style={{ fontFamily: FONT.bold, color: C.ink, fontSize: 19 }}>
                           {lot.material}
                         </Text>
                         <Text style={styles.small}>
@@ -221,7 +225,7 @@ export default function Workspace() {
 
                     {!!lot.reviewReason && (
                       <Notice tone={lot.status === 'needs_changes' ? 'error' : 'info'}>
-                        Note: {lot.reviewReason}
+                        {lot.reviewReason}
                       </Notice>
                     )}
 
@@ -240,15 +244,11 @@ export default function Workspace() {
                         />
                         <View style={styles.row}>
                           <Button
-                            label={busy === lot.id ? 'Saving…' : 'Save'}
+                            label={busy === lot.id ? '…' : 'Save'}
                             disabled={!!busy}
                             onPress={() => saveEdit(lot)}
                           />
-                          <Button
-                            secondary
-                            label="Close"
-                            onPress={() => setEditingId(null)}
-                          />
+                          <Button secondary label={t.closeBtn} onPress={() => setEditingId(null)} />
                         </View>
                       </View>
                     )}
@@ -272,7 +272,7 @@ export default function Workspace() {
                       )}
                       {editable && (
                         <Button
-                          label={busy === lot.id ? 'Submitting…' : 'Submit for listing'}
+                          label={busy === lot.id ? '…' : 'Submit'}
                           disabled={!!busy}
                           onPress={() => submitLot(lot.id)}
                         />
@@ -280,7 +280,7 @@ export default function Workspace() {
                       {(editable || lot.status === 'submitted' || lot.status === 'published') && (
                         <Button
                           secondary
-                          label="Cancel"
+                          label={t.cancelBtn}
                           disabled={!!busy}
                           onPress={() => cancelLot(lot.id)}
                         />
