@@ -11,7 +11,7 @@ const app = await buildApp(database, { demo });
 
 await app.listen({
   port: Number(process.env.PORT || 4000),
-  host: process.env.HOST || '127.0.0.1',
+  host: process.env.HOST || (demo ? '0.0.0.0' : '127.0.0.1'),
 });
 
 console.log(`MedhaVerse API listening; demo mode: ${demo}`);

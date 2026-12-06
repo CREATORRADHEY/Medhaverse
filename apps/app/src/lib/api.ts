@@ -1,11 +1,35 @@
+import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { previewApi } from './preview-api';
 
 export type Role = 'producer' | 'operator' | 'buyer' | 'compliance' | 'reviewer';
 
-const base =
-  process.env.EXPO_PUBLIC_API_URL ||
-  (Platform.OS === 'android' ? 'http://10.0.2.2:4000' : 'http://127.0.0.1:4000');
+function resolveApiBaseUrl(): string {
+  const configured = process.env.EXPO_PUBLIC_API_URL?.trim();
+  if (configured) return configured.replace(/\/+$/, '');
+
+  if (Platform.OS === 'web') {
+    const webHost =
+      typeof window !== 'undefined' && window.location?.hostname
+        ? window.location.hostname
+        : '127.0.0.1';
+    return `http://${webHost}:4000`;
+  }
+
+  const hostUri =
+    Constants.expoConfig?.hostUri ||
+    Constants.expoGoConfig?.debuggerHost ||
+    Constants.manifest2?.extra?.expoClient?.hostUri ||
+    '';
+  const host = hostUri.split(':')[0]?.trim();
+  if (host && !host.endsWith('.exp.direct')) {
+    return `http://${host}:4000`;
+  }
+
+  return Platform.OS === 'android' ? 'http://10.0.2.2:4000' : 'http://127.0.0.1:4000';
+}
+
+const base = resolveApiBaseUrl();
 
 export function getApiBaseUrl(): string {
   return base;

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
 import type { Metadata } from 'expo-router/server';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { api, errorMessage, type Category, type Lot } from '@/lib/api';
 import { useSession } from '@/lib/session';
@@ -36,6 +36,8 @@ const CITY_CHIPS = [
 ];
 
 export default function Market() {
+  const { width } = useWindowDimensions();
+  const isCompact = width < 700;
   const { role } = useSession();
   const [lots, setLots] = useState<Lot[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -62,17 +64,23 @@ export default function Market() {
       setLoading(true);
       setError('');
       try {
-        const params = new URLSearchParams();
-        if (query.trim()) params.set('q', query.trim());
-        if (category) params.set('category', category);
-        if (location) params.set('location', location);
-        if (minQty.trim() && Number(minQty) > 0) params.set('minQuantityKg', String(Number(minQty)));
-        params.set('limit', '12');
-        params.set('offset', String(offset));
+        const queryPairs: [string, string][] = [
+          ['limit', '12'],
+          ['offset', String(offset)],
+        ];
+        if (query.trim()) queryPairs.push(['q', query.trim()]);
+        if (category) queryPairs.push(['category', category]);
+        if (location) queryPairs.push(['location', location]);
+        if (minQty.trim() && Number(minQty) > 0) {
+          queryPairs.push(['minQuantityKg', String(Number(minQty))]);
+        }
+        const qs = queryPairs
+          .map(([k, v]) => `${k}=${encodeURIComponent(v)}`)
+          .join('&');
 
         const r = await api<{ items: Lot[]; total: number; hasMore: boolean }>(
           role,
-          `/v1/lots?${params.toString()}`
+          `/v1/lots?${qs}`
         );
         setLots((prev) => (append ? [...prev, ...r.items] : r.items));
         setTotal(r.total);
@@ -209,7 +217,9 @@ export default function Market() {
               key={lot.id}
               style={[
                 styles.card,
-                { flexBasis: 310, flexGrow: 1, maxWidth: 560, justifyContent: 'space-between' },
+                isCompact
+                  ? { width: '100%', justifyContent: 'space-between' }
+                  : { flexBasis: 310, flexGrow: 1, maxWidth: 560, justifyContent: 'space-between' },
               ]}
             >
               <View style={{ gap: 10 }}>
