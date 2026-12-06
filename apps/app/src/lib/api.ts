@@ -257,6 +257,47 @@ export type EprAssessment = {
   createdAt?: string;
 };
 
+export type OrderBill = {
+  billNumber: string;
+  orderId: string;
+  orderStatus: string;
+  issuedAt: string;
+  createdAt: string;
+  material: string;
+  categoryLabel: string;
+  condition: string;
+  reservedKg: number;
+  pickedUpKg: number;
+  deliveredKg: number;
+  acceptedKg: number;
+  billableKg: number;
+  weightBasis: string;
+  unitPriceInr: number | null;
+  subtotalInr: number | null;
+  currency: string;
+  dispatch: {
+    vehicleRef: string | null;
+    challanRef: string | null;
+  };
+  seller: {
+    id: string;
+    name: string;
+    city: string | null;
+    state: string | null;
+    registrationRef: string | null;
+    siteName: string | null;
+    industrialArea: string | null;
+  };
+  buyer: {
+    id: string;
+    name: string;
+    city: string | null;
+    state: string | null;
+    registrationRef: string | null;
+  };
+  notice: string;
+};
+
 export type DashboardAction = {
   id: string;
   label: string;
@@ -297,9 +338,11 @@ export async function api<T>(role: Role, path: string, options?: ApiCallOptions)
   }
 
   const headers: Record<string, string> = {
-    'content-type': 'application/json',
     'x-demo-actor': role,
   };
+  if (options?.body !== undefined) {
+    headers['content-type'] = 'application/json';
+  }
   if (options?.organisationId) {
     headers['x-organisation-id'] = options.organisationId;
   }

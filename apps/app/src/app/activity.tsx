@@ -1,12 +1,13 @@
 import { useCallback, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Platform, Pressable, Text, View } from 'react-native';
 import {
   api,
   createIdempotencyKey,
   errorMessage,
   type Inquiry,
   type Order,
+  type OrderBill,
 } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import {
@@ -42,6 +43,7 @@ export default function Activity() {
   const [tab, setTab] = useState<'requests' | 'orders'>('orders');
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [activeBill, setActiveBill] = useState<OrderBill | null>(null);
   const [expandedTimeline, setExpandedTimeline] = useState<Record<string, boolean>>({});
   const [error, setError] = useState('');
   const [okMsg, setOkMsg] = useState('');
@@ -190,6 +192,51 @@ export default function Activity() {
     }
   };
 
+  const loadBill = async (orderId: string) => {
+    setBusy(orderId);
+    setError('');
+    try {
+      const bill = await api<OrderBill>(role, `/v1/orders/${orderId}/bill`, { organisationId });
+      setActiveBill(bill);
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const downloadBillSlip = (bill: OrderBill) => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const esc = (v: unknown) =>
+      String(v ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    const html = `<!doctype html><html><head><meta charset="utf-8"><title>${esc(bill.billNumber)}</title>
+<style>body{font-family:system-ui,-apple-system,sans-serif;max-width:720px;margin:32px auto;padding:24px;color:#1e1f21}
+h1{margin:0 0 6px}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{border:1px solid #ddd;padding:10px;text-align:left}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}.box{border:1px solid #e5e5e5;border-radius:10px;padding:12px}
+.total{font-size:20px;font-weight:800}.note{font-size:12px;color:#666;margin-top:16px}</style></head><body>
+<h1>MedhaVerse · Order Bill &amp; Dispatch Slip</h1>
+<p><strong>Bill No:</strong> ${esc(bill.billNumber)} &nbsp;|&nbsp; <strong>Issued:</strong> ${esc(new Date(bill.issuedAt).toLocaleString('en-IN'))}</p>
+<div class="grid">
+<div class="box"><strong>Seller</strong><br>${esc(bill.seller.name)}<br>${esc(bill.seller.siteName || '')} (${esc(bill.seller.city || '')}, ${esc(bill.seller.state || '')})<br>Ref: ${esc(bill.seller.registrationRef || 'N/A')}</div>
+<div class="box"><strong>Buyer</strong><br>${esc(bill.buyer.name)}<br>${esc(bill.buyer.city || '')}, ${esc(bill.buyer.state || '')}<br>Ref: ${esc(bill.buyer.registrationRef || 'N/A')}</div>
+</div>
+<table><tr><th>Material</th><th>Weight Basis</th><th>Qty (kg)</th><th>Rate</th><th>Subtotal</th></tr>
+<tr><td>${esc(bill.material)}<br><small>${esc(bill.condition)}</small></td><td>${esc(bill.weightBasis)}</td><td>${esc(bill.billableKg.toLocaleString('en-IN'))} kg</td><td>${bill.unitPriceInr == null ? 'On request' : '&#8377;' + esc(bill.unitPriceInr) + '/kg'}</td><td class="total">${bill.subtotalInr == null ? 'N/A' : '&#8377;' + esc(bill.subtotalInr.toLocaleString('en-IN'))}</td></tr></table>
+<p><strong>Booked:</strong> ${esc(bill.reservedKg)} kg &nbsp;|&nbsp; <strong>Picked up:</strong> ${esc(bill.pickedUpKg)} kg &nbsp;|&nbsp; <strong>Delivered:</strong> ${esc(bill.deliveredKg)} kg &nbsp;|&nbsp; <strong>Accepted:</strong> ${esc(bill.acceptedKg)} kg</p>
+<p><strong>Vehicle:</strong> ${esc(bill.dispatch.vehicleRef || 'Not recorded')} &nbsp;|&nbsp; <strong>Challan:</strong> ${esc(bill.dispatch.challanRef || 'Not recorded')}</p>
+<p class="note">${esc(bill.notice)}</p></body></html>`;
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${bill.billNumber}.html`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const canActAsSeller = role === 'producer' || role === 'operator';
   const canActAsBuyer = role === 'buyer' || role === 'producer';
   const pendingInqCount = inquiries.filter((x) => x.status === 'pending').length;
@@ -317,6 +364,77 @@ export default function Activity() {
 
           {tab === 'orders' && (
             <View style={{ gap: 14 }}>
+              {activeBill && (
+                <View
+                  style={[
+                    styles.card,
+                    { backgroundColor: C.creamSoft, borderColor: C.accent, borderWidth: 1.5, gap: 12 },
+                  ]}
+                >
+                  <View style={[styles.row, { justifyContent: 'space-between' }]}>
+                    <View>
+                      <Text style={styles.eyebrow}>ORDER BILL &amp; DISPATCH SLIP</Text>
+                      <Text style={{ fontFamily: FONT.bold, fontSize: 22, color: C.ink }}>
+                        {activeBill.billNumber}
+                      </Text>
+                    </View>
+                    <Pill label={activeBill.orderStatus} />
+                  </View>
+
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
+                    <View style={{ flex: 1, minWidth: 200, gap: 2 }}>
+                      <Text style={styles.label}>Seller</Text>
+                      <Text style={styles.body}>{activeBill.seller.name}</Text>
+                      <Text style={styles.small}>
+                        {activeBill.seller.siteName || ''} ({activeBill.seller.city}, {activeBill.seller.state})
+                      </Text>
+                    </View>
+                    <View style={{ flex: 1, minWidth: 200, gap: 2 }}>
+                      <Text style={styles.label}>Buyer</Text>
+                      <Text style={styles.body}>{activeBill.buyer.name}</Text>
+                      <Text style={styles.small}>
+                        {activeBill.buyer.city}, {activeBill.buyer.state}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.divider} />
+
+                  <View style={[styles.row, { justifyContent: 'space-between' }]}>
+                    <View style={{ gap: 2 }}>
+                      <Text style={{ fontFamily: UI_FONT, fontWeight: '800', fontSize: 16, color: C.ink }}>
+                        {activeBill.material}
+                      </Text>
+                      <Text style={styles.small}>
+                        {activeBill.billableKg.toLocaleString('en-IN')} kg ({activeBill.weightBasis})
+                        {activeBill.unitPriceInr != null ? ` × ₹${activeBill.unitPriceInr}/kg` : ''}
+                      </Text>
+                    </View>
+                    <Text style={{ fontFamily: UI_FONT, fontWeight: '800', fontSize: 24, color: C.accentText }}>
+                      {activeBill.subtotalInr != null
+                        ? `₹${activeBill.subtotalInr.toLocaleString('en-IN')}`
+                        : 'Rate pending'}
+                    </Text>
+                  </View>
+
+                  {(activeBill.dispatch.vehicleRef || activeBill.dispatch.challanRef) && (
+                    <Text style={styles.small}>
+                      Vehicle: {activeBill.dispatch.vehicleRef || '—'} · Challan:{' '}
+                      {activeBill.dispatch.challanRef || '—'}
+                    </Text>
+                  )}
+
+                  <Text style={styles.small}>{activeBill.notice}</Text>
+
+                  <View style={styles.row}>
+                    {Platform.OS === 'web' && (
+                      <Button label="Download Bill Slip" onPress={() => downloadBillSlip(activeBill)} />
+                    )}
+                    <Button secondary label="Close Bill" onPress={() => setActiveBill(null)} />
+                  </View>
+                </View>
+              )}
+
               {!loading && !orders.length && (
                 <EmptyState
                   title="No active orders yet"
@@ -407,7 +525,7 @@ export default function Activity() {
                       </Notice>
                     )}
 
-                    {permitted.length > 0 && !isActionOpen && (
+                    {!isActionOpen && (
                       <View style={styles.row}>
                         {permitted.includes('picked_up') && canActAsSeller && (
                           <Button
@@ -446,6 +564,12 @@ export default function Activity() {
                             onPress={() => openOrderAction(o, 'cancelled')}
                           />
                         )}
+                        <Button
+                          secondary
+                          label={busy === o.id ? 'Loading…' : 'Generate Bill'}
+                          disabled={!!busy}
+                          onPress={() => loadBill(o.id)}
+                        />
                       </View>
                     )}
 

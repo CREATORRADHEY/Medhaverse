@@ -574,6 +574,108 @@ export async function registerExchangeRoutes(
     };
   });
 
+  app.get('/v1/orders/:id/bill', async (req) => {
+    const user = await authenticate(req, options.demo);
+    const { id } = idParam.parse(req.params);
+    const row = (
+      await db.query(
+        `SELECT o.*, l.material, l.category_slug, c.label AS category_label, l.condition,
+                s.name AS site_name, s.city AS site_city, s.state AS site_state, s.industrial_area,
+                sel.name AS seller_name, sel.city AS seller_city, sel.state AS seller_state, sel.registration_ref AS seller_reg,
+                buy.name AS buyer_name, buy.city AS buyer_city, buy.state AS buyer_state, buy.registration_ref AS buyer_reg
+         FROM orders o
+         JOIN lots l ON l.id = o.lot_id
+         LEFT JOIN material_categories c ON c.slug = l.category_slug
+         JOIN sites s ON s.id = o.site_id
+         JOIN organisations sel ON sel.id = o.seller_id
+         JOIN organisations buy ON buy.id = o.buyer_id
+         WHERE o.id=$1`,
+        [id]
+      )
+    ).rows[0];
+    if (!row) throw bad(404, 'Order not found.');
+
+    const reviewer = await isPlatformReviewer(db, user, options.demo);
+    if (!reviewer) {
+      try {
+        await requireMembership(db, user, row.seller_id);
+      } catch {
+        await requireMembership(db, user, row.buyer_id);
+      }
+    }
+
+    const handoffs = (
+      await db.query(
+        `SELECT stage, recorded_weight_kg AS "recordedWeightKg", vehicle_ref AS "vehicleRef", challan_ref AS "challanRef"
+         FROM handoffs WHERE order_id=$1 ORDER BY created_at DESC`,
+        [id]
+      )
+    ).rows as { stage: string; recordedWeightKg: number; vehicleRef: string | null; challanRef: string | null }[];
+
+    const acceptedKg = Number(row.accepted_kg ?? 0);
+    const deliveredKg = Number(row.delivered_kg ?? 0);
+    const pickedUpKg = Number(row.picked_up_kg ?? 0);
+    const reservedKg = Number(row.quantity_kg);
+
+    const billableKg =
+      acceptedKg > 0 ? acceptedKg : deliveredKg > 0 ? deliveredKg : pickedUpKg > 0 ? pickedUpKg : reservedKg;
+    const weightBasis =
+      acceptedKg > 0
+        ? 'Buyer accepted weight'
+        : deliveredKg > 0
+          ? 'Delivered weight'
+          : pickedUpKg > 0
+            ? 'Gate pickup weight'
+            : 'Booked order weight';
+
+    const unitPriceInr = row.unit_price_inr == null ? null : Number(row.unit_price_inr);
+    const subtotalInr = unitPriceInr == null ? null : Math.round(billableKg * unitPriceInr);
+    const latestVehicle = handoffs.find((h) => h.vehicleRef)?.vehicleRef ?? null;
+    const latestChallan = handoffs.find((h) => h.challanRef)?.challanRef ?? null;
+
+    return {
+      billNumber: `MV-BILL-${String(row.id).slice(0, 8).toUpperCase()}`,
+      orderId: row.id,
+      orderStatus: row.status,
+      issuedAt: new Date().toISOString(),
+      createdAt: row.created_at,
+      material: row.material,
+      categoryLabel: row.category_label ?? row.category_slug,
+      condition: row.condition,
+      reservedKg,
+      pickedUpKg,
+      deliveredKg,
+      acceptedKg,
+      billableKg,
+      weightBasis,
+      unitPriceInr,
+      subtotalInr,
+      currency: 'INR',
+      dispatch: {
+        vehicleRef: latestVehicle,
+        challanRef: latestChallan,
+      },
+      seller: {
+        id: row.seller_id,
+        name: row.seller_name,
+        city: row.seller_city,
+        state: row.seller_state,
+        registrationRef: row.seller_reg,
+        siteName: row.site_name,
+        industrialArea: row.industrial_area,
+      },
+      buyer: {
+        id: row.buyer_id,
+        name: row.buyer_name,
+        city: row.buyer_city,
+        state: row.buyer_state,
+        registrationRef: row.buyer_reg,
+      },
+      notice:
+        'Indicative Order Bill & Dispatch Slip (Demo Pilot). Generate statutory GST Tax Invoice & e-Way Bill externally before commercial dispatch.',
+    };
+  });
+
   app.post('/v1/orders/:id/events', async (req, reply) => {
     const user = await authenticate(req, options.demo);
     const { id } = idParam.parse(req.params);

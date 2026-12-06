@@ -204,6 +204,13 @@ test('streamlined single-step submitNow, unified q search, dashboard summary, an
     assert.equal(buyerOrders.code, 200);
     assert.equal(buyerOrders.data.items[0].estimatedValueInr, 38000);
     assert.equal(buyerOrders.data.items[0].nextActionLabel, 'In transit to buyer');
+
+    const billRes = await call('buyer', 'GET', `/v1/orders/${order.data.id}/bill`);
+    assert.equal(billRes.code, 200);
+    assert.ok(String(billRes.data.billNumber).startsWith('MV-BILL-'));
+    assert.equal(billRes.data.billableKg, 1000);
+    assert.equal(billRes.data.unitPriceInr, 38);
+    assert.equal(billRes.data.subtotalInr, 38000);
   } finally {
     await app.close();
     await db.end();

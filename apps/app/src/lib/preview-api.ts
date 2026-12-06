@@ -399,14 +399,67 @@ export async function previewApi<T>(role: Role, path: string, options?: ApiCallO
     return {
       items: state.orders
         .filter((o) => o.seller_id === org || o.buyer_id === org)
-        .map((o) => ({
-          ...o,
-          material: state.lots.find((l) => l.id === o.lot_id)?.material || 'Material',
-          events: [],
-          handoffs: [],
-          disputes: [],
-        }))
+        .map((o) => {
+          const lot = state.lots.find((l) => l.id === o.lot_id);
+          const rate = lot?.pricePerKg ?? null;
+          return {
+            ...o,
+            material: lot?.material || 'Material',
+            unit_price_inr: rate,
+            estimatedValueInr: rate == null ? null : Math.round(o.quantity_kg * rate),
+            events: [],
+            handoffs: [],
+            disputes: [],
+          };
+        })
         .reverse(),
+    } as T;
+  } else if (route.match(/^\/v1\/orders\/([^/]+)\/bill$/) && method === 'GET') {
+    const orderId = route.split('/')[3];
+    const order = state.orders.find((o) => o.id === orderId);
+    if (!order) fail('Order not found.');
+    const lot = state.lots.find((l) => l.id === order.lot_id);
+    const site = state.sites.find((s) => s.id === order.site_id);
+    const seller = state.orgs.find((o) => o.id === order.seller_id);
+    const buyer = state.orgs.find((o) => o.id === order.buyer_id);
+    const billableKg = order.accepted_kg || order.delivered_kg || order.picked_up_kg || order.quantity_kg;
+    const rate = lot?.pricePerKg ?? null;
+    return {
+      billNumber: `MV-BILL-${order.id.slice(0, 8).toUpperCase()}`,
+      orderId: order.id,
+      orderStatus: order.status,
+      issuedAt: new Date().toISOString(),
+      createdAt: order.created_at,
+      material: lot?.material || 'Material',
+      categoryLabel: lot?.categorySlug || 'scrap',
+      condition: lot?.condition || 'Dry, sorted',
+      reservedKg: order.quantity_kg,
+      pickedUpKg: order.picked_up_kg,
+      deliveredKg: order.delivered_kg,
+      acceptedKg: order.accepted_kg,
+      billableKg,
+      weightBasis: order.accepted_kg ? 'Buyer accepted weight' : 'Booked order weight',
+      unitPriceInr: rate,
+      subtotalInr: rate == null ? null : Math.round(billableKg * rate),
+      currency: 'INR',
+      dispatch: { vehicleRef: null, challanRef: null },
+      seller: {
+        id: seller?.id || order.seller_id,
+        name: seller?.name || 'Seller',
+        city: seller?.city || 'Jaipur',
+        state: seller?.state || 'Rajasthan',
+        registrationRef: seller?.registrationRef || null,
+        siteName: site?.name || 'Factory Unit',
+        industrialArea: site?.industrialArea || null,
+      },
+      buyer: {
+        id: buyer?.id || order.buyer_id,
+        name: buyer?.name || 'Buyer',
+        city: buyer?.city || 'Jaipur',
+        state: buyer?.state || 'Rajasthan',
+        registrationRef: buyer?.registrationRef || null,
+      },
+      notice: 'Indicative Order Bill & Dispatch Slip (Demo Pilot).',
     } as T;
   } else if (route.match(/^\/v1\/orders\/([^/]+)\/events$/) && method === 'POST') {
     const orderId = route.split('/')[3];
