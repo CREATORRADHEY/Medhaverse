@@ -8,6 +8,7 @@ import {
   Button,
   C,
   ChipSelect,
+  CircleArrowButton,
   EmptyState,
   Input,
   Notice,
@@ -229,22 +230,41 @@ export default function Market() {
 
             <View style={{ gap: 10 }}>
               <View style={styles.divider} />
+              <View
+                style={{
+                  height: 6,
+                  borderRadius: 99,
+                  backgroundColor: C.soft,
+                  overflow: 'hidden',
+                }}
+              >
+                <View
+                  style={{
+                    width: `${Math.min(100, Math.max(8, Math.round((lot.availableKg / Math.max(1, lot.quantityKg)) * 100)))}%`,
+                    height: '100%',
+                    backgroundColor: C.accentBright,
+                    borderRadius: 99,
+                  }}
+                />
+              </View>
               <View style={[styles.row, { justifyContent: 'space-between' }]}>
                 <Text style={{ fontWeight: '700', color: C.ink }}>
-                  {lot.availableKg.toLocaleString('en-IN')} kg available
+                  {lot.availableKg.toLocaleString('en-IN')} / {lot.quantityKg.toLocaleString('en-IN')} kg
                 </Text>
                 <Text style={styles.small}>
                   {lot.pricePerKg === null ? 'Price on inquiry' : `₹${lot.pricePerKg}/kg indicative`}
                 </Text>
               </View>
-              <Text style={styles.small}>
-                Condition: {lot.condition} · Min order {(lot.minQuantityKg ?? 1).toLocaleString('en-IN')} kg
-              </Text>
-              <Button
-                secondary
-                label="View material & inquire"
-                onPress={() => router.push({ pathname: '/lot', params: { id: lot.id } })}
-              />
+              <View style={[styles.row, { justifyContent: 'space-between', marginTop: 4 }]}>
+                <Text style={styles.small}>
+                  {lot.condition} · Min {(lot.minQuantityKg ?? 1).toLocaleString('en-IN')} kg
+                </Text>
+                <CircleArrowButton
+                  active
+                  accessibilityLabel={`View ${lot.material}`}
+                  onPress={() => router.push({ pathname: '/lot', params: { id: lot.id } })}
+                />
+              </View>
             </View>
           </View>
         ))}

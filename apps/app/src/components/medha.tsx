@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { Link, router, usePathname } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -25,49 +25,236 @@ export const styles = StyleSheet.create({
     maxWidth: 1180,
     alignSelf: 'center',
     paddingHorizontal: 20,
-    paddingBottom: 72,
+    paddingBottom: 48,
   },
   eyebrow: {
-    color: C.orange,
-    fontSize: 12,
-    fontWeight: '800',
-    letterSpacing: 1.2,
+    color: C.accentText,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1.0,
     textTransform: 'uppercase',
   },
-  title: { fontSize: 52, lineHeight: 57, fontWeight: '800', letterSpacing: -2.4, color: C.ink },
-  heading: { fontSize: 29, lineHeight: 35, fontWeight: '800', letterSpacing: -1.0, color: C.ink },
-  subtitle: { fontSize: 16, lineHeight: 24, color: C.muted },
+  title: { fontSize: 56, lineHeight: 62, fontWeight: '800', letterSpacing: -2.5, color: C.ink },
+  heading: { fontSize: 34, lineHeight: 40, fontWeight: '800', letterSpacing: -1.3, color: C.ink },
+  subtitle: { fontSize: 15, lineHeight: 23, color: C.muted },
   body: { fontSize: 15, lineHeight: 22, color: C.ink },
   small: { fontSize: 13, lineHeight: 19, color: C.muted },
   card: {
     backgroundColor: C.white,
     borderColor: C.line,
     borderWidth: 1,
-    borderRadius: 18,
-    padding: 20,
+    borderRadius: 26,
+    padding: 24,
     gap: 12,
   },
   field: {
     minHeight: 48,
-    backgroundColor: C.white,
+    backgroundColor: C.soft,
     borderWidth: 1,
-    borderColor: C.lineStrong,
-    borderRadius: 11,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    borderColor: C.line,
+    borderRadius: 999,
+    paddingHorizontal: 18,
+    paddingVertical: 11,
     color: C.ink,
     fontSize: 15,
   },
-  label: { fontSize: 14, fontWeight: '700', color: C.ink, marginBottom: 6 },
+  label: { fontSize: 13, fontWeight: '700', color: C.ink, marginBottom: 6 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, alignItems: 'center' },
   divider: { height: 1, backgroundColor: C.line, marginVertical: 10 },
 });
+
+/** Geometric MedhaVerse emblem inspired by the clean 4-node mark in the reference navbar & footer. */
+export function BrandMark({ size = 28 }: { size?: number }) {
+  const unit = size / 28;
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <View
+        style={{
+          width: 14 * unit,
+          height: 6 * unit,
+          borderRadius: 999,
+          borderWidth: 2 * unit,
+          borderColor: C.ink,
+          marginBottom: 2 * unit,
+        }}
+      />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 * unit }}>
+        <View
+          style={{
+            width: 5 * unit,
+            height: 11 * unit,
+            borderRadius: 999,
+            borderWidth: 1.8 * unit,
+            borderColor: C.ink,
+          }}
+        />
+        <View
+          style={{
+            width: 10 * unit,
+            height: 13 * unit,
+            borderRadius: 999,
+            backgroundColor: C.ink,
+          }}
+        />
+        <View
+          style={{
+            width: 5 * unit,
+            height: 11 * unit,
+            borderRadius: 999,
+            borderWidth: 1.8 * unit,
+            borderColor: C.ink,
+          }}
+        />
+      </View>
+    </View>
+  );
+}
+
+export function TagBadge({
+  label,
+  tone = 'mint',
+}: {
+  label: string;
+  tone?: 'mint' | 'neutral' | 'cream' | 'bad';
+}) {
+  const bg =
+    tone === 'mint'
+      ? C.accentPale
+      : tone === 'cream'
+        ? C.cream
+        : tone === 'bad'
+          ? C.badBg
+          : C.soft;
+  const text =
+    tone === 'mint'
+      ? C.accentText
+      : tone === 'bad'
+        ? C.badText
+        : C.ink;
+  return (
+    <View
+      style={{
+        backgroundColor: bg,
+        borderRadius: 8,
+        paddingHorizontal: 12,
+        paddingVertical: 6,
+        alignSelf: 'flex-start',
+      }}
+    >
+      <Text style={{ fontSize: 11, fontWeight: '700', color: text }}>{label}</Text>
+    </View>
+  );
+}
+
+export function CircleArrowButton({
+  onPress,
+  direction = 'ne',
+  active = false,
+  accessibilityLabel = 'Open',
+}: {
+  onPress: () => void;
+  direction?: 'ne' | 'right' | 'left' | 'down' | 'up';
+  active?: boolean;
+  accessibilityLabel?: string;
+}) {
+  const symbol =
+    direction === 'ne'
+      ? '↗'
+      : direction === 'right'
+        ? '→'
+        : direction === 'left'
+          ? '←'
+          : direction === 'down'
+            ? '↓'
+            : '↑';
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        width: 44,
+        height: 44,
+        borderRadius: 999,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: active ? C.accentBright : C.white,
+        borderWidth: active ? 0 : 1,
+        borderColor: C.lineStrong,
+        opacity: pressed ? 0.72 : 1,
+      })}
+    >
+      <Text style={{ fontSize: 16, fontWeight: '700', color: active ? C.white : C.ink }}>
+        {symbol}
+      </Text>
+    </Pressable>
+  );
+}
+
+export function ArrowActionLink({
+  label,
+  onPress,
+  active = false,
+}: {
+  label: string;
+  onPress: () => void;
+  active?: boolean;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+        minHeight: 44,
+        opacity: pressed ? 0.72 : 1,
+      })}
+    >
+      <Text
+        style={{
+          fontSize: 11,
+          fontWeight: '700',
+          letterSpacing: 0.9,
+          color: C.ink,
+          textTransform: 'uppercase',
+        }}
+      >
+        {label}
+      </Text>
+      <View
+        style={{
+          width: 40,
+          height: 40,
+          borderRadius: 999,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: active ? C.accentBright : 'transparent',
+          borderWidth: active ? 0 : 1,
+          borderColor: C.lineStrong,
+        }}
+      >
+        <Text style={{ fontSize: 15, fontWeight: '700', color: active ? C.white : C.ink }}>↗</Text>
+      </View>
+    </Pressable>
+  );
+}
 
 export function Button({
   label,
   onPress,
   secondary = false,
   accent = false,
+  tint = false,
   disabled = false,
   style,
 }: {
@@ -75,11 +262,12 @@ export function Button({
   onPress: () => void;
   secondary?: boolean;
   accent?: boolean;
+  tint?: boolean;
   disabled?: boolean;
   style?: ViewStyle;
 }) {
-  const bg = secondary ? C.white : accent ? C.orange : C.ink;
-  const textColor = secondary ? C.ink : C.white;
+  const bg = tint ? C.accentPale : secondary ? C.white : accent ? C.accentBright : C.accent;
+  const textColor = tint ? C.accentText : secondary ? C.ink : C.white;
   return (
     <Pressable
       accessibilityRole="button"
@@ -89,9 +277,9 @@ export function Button({
       style={({ pressed }) => [
         {
           minHeight: 46,
-          paddingHorizontal: 18,
-          paddingVertical: 10,
-          borderRadius: 12,
+          paddingHorizontal: 22,
+          paddingVertical: 11,
+          borderRadius: 999,
           alignItems: 'center',
           justifyContent: 'center',
           backgroundColor: bg,
@@ -102,7 +290,17 @@ export function Button({
         style,
       ]}
     >
-      <Text style={{ color: textColor, fontWeight: '700', fontSize: 14 }}>{label}</Text>
+      <Text
+        style={{
+          color: textColor,
+          fontWeight: '700',
+          fontSize: 12,
+          letterSpacing: 0.7,
+          textTransform: 'uppercase',
+        }}
+      >
+        {label}
+      </Text>
     </Pressable>
   );
 }
@@ -137,7 +335,13 @@ export function Input({
         keyboardType={keyboardType}
         style={[
           styles.field,
-          multiline && { minHeight: 98, height: 108, textAlignVertical: 'top', paddingTop: 12 },
+          multiline && {
+            minHeight: 102,
+            height: 112,
+            borderRadius: 20,
+            textAlignVertical: 'top',
+            paddingTop: 14,
+          },
         ]}
       />
       {!!helperText && <Text style={[styles.small, { marginTop: 4 }]}>{helperText}</Text>}
@@ -170,9 +374,9 @@ export function ChipSelect<T extends string>({
               onPress={() => onChange(opt.value)}
               style={({ pressed }) => ({
                 minHeight: 44,
-                paddingHorizontal: 14,
+                paddingHorizontal: 16,
                 paddingVertical: 9,
-                borderRadius: 11,
+                borderRadius: 999,
                 borderWidth: 1,
                 borderColor: active ? C.ink : C.lineStrong,
                 backgroundColor: active ? C.ink : C.white,
@@ -213,7 +417,7 @@ export function Pill({
     <View
       style={{
         backgroundColor: colors.bg,
-        borderRadius: 100,
+        borderRadius: 8,
         paddingHorizontal: 11,
         paddingVertical: 5,
         alignSelf: 'flex-start',
@@ -244,15 +448,28 @@ export function Notice({
   tone?: 'info' | 'error' | 'ok' | 'warn';
 }) {
   const mode = error ? 'error' : tone ?? 'info';
-  const bg = mode === 'error' ? C.badBg : mode === 'ok' ? C.okBg : mode === 'warn' ? C.warnBg : C.soft;
+  const bg =
+    mode === 'error'
+      ? C.badBg
+      : mode === 'ok'
+        ? C.okBg
+        : mode === 'warn'
+          ? C.warnBg
+          : C.creamSoft;
   const color =
-    mode === 'error' ? C.badText : mode === 'ok' ? C.okText : mode === 'warn' ? C.warnText : C.muted;
+    mode === 'error'
+      ? C.badText
+      : mode === 'ok'
+        ? C.okText
+        : mode === 'warn'
+          ? C.warnText
+          : C.muted;
   return (
     <View
       accessibilityRole="text"
       style={{
-        padding: 14,
-        borderRadius: 12,
+        padding: 15,
+        borderRadius: 16,
         backgroundColor: bg,
         borderWidth: 1,
         borderColor: mode === 'error' ? '#F3CFC4' : C.line,
@@ -267,16 +484,22 @@ export function SectionHead({
   eyebrow,
   title,
   description,
+  centered = false,
 }: {
   eyebrow?: string;
   title: string;
   description?: string;
+  centered?: boolean;
 }) {
   return (
-    <View style={{ gap: 6, marginBottom: 22 }}>
-      {!!eyebrow && <Text style={styles.eyebrow}>{eyebrow}</Text>}
-      <Text style={styles.heading}>{title}</Text>
-      {!!description && <Text style={styles.subtitle}>{description}</Text>}
+    <View style={{ gap: 8, marginBottom: 24, alignItems: centered ? 'center' : 'flex-start' }}>
+      {!!eyebrow && <TagBadge label={eyebrow} tone="mint" />}
+      <Text style={[styles.heading, centered && { textAlign: 'center' }]}>{title}</Text>
+      {!!description && (
+        <Text style={[styles.subtitle, centered && { textAlign: 'center', maxWidth: 620 }]}>
+          {description}
+        </Text>
+      )}
     </View>
   );
 }
@@ -294,7 +517,7 @@ export function EmptyState({
 }) {
   return (
     <View style={[styles.card, { alignItems: 'flex-start', backgroundColor: C.white }]}>
-      <Text style={{ fontSize: 17, fontWeight: '800', color: C.ink }}>{title}</Text>
+      <Text style={{ fontSize: 18, fontWeight: '800', color: C.ink }}>{title}</Text>
       <Text style={styles.small}>{description}</Text>
       {!!actionLabel && !!onAction && <Button secondary label={actionLabel} onPress={onAction} />}
     </View>
@@ -310,13 +533,11 @@ const DEMO_ROLES: { role: Role; short: string; label: string }[] = [
 ];
 
 const DESKTOP_LINKS = [
-  { label: 'Explore', href: '/market' },
-  { label: 'Materials', href: '/workspace' },
-  { label: 'Exchanges', href: '/activity' },
-  { label: 'Ledger', href: '/ledger' },
+  { label: 'EXPLORE', href: '/market' },
+  { label: 'WORKSPACE', href: '/workspace' },
+  { label: 'EXCHANGES', href: '/activity' },
+  { label: 'LEDGER', href: '/ledger' },
   { label: 'EPR', href: '/epr' },
-  { label: 'Org', href: '/organisation' },
-  { label: 'Trust', href: '/trust' },
 ] as const;
 
 const MOBILE_TABS = [
@@ -327,15 +548,24 @@ const MOBILE_TABS = [
   { label: 'Profile', href: '/profile', icon: 'person-outline' as const, activeIcon: 'person' as const },
 ] as const;
 
-export function Shell({ children }: { children: React.ReactNode }) {
-  const { role, setRole, activeOrganisation, organisations, setOrganisationId, apiOnline } = useSession();
+export function Shell({
+  children,
+  fullBleedHero = false,
+}: {
+  children: React.ReactNode;
+  fullBleedHero?: boolean;
+}) {
+  const { role, setRole, activeOrganisation, organisations, setOrganisationId, apiOnline } =
+    useSession();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
-  const isDesktop = Platform.OS === 'web' && width > 820;
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const isDesktop = Platform.OS === 'web' && width > 840;
 
   return (
     <View style={[styles.page, { paddingTop: Platform.OS === 'web' ? 0 : insets.top }]}>
+      {/* Top Editorial Navigation matching HopeRise Reference */}
       <View style={{ backgroundColor: C.white, borderBottomWidth: 1, borderColor: C.line }}>
         <View
           style={{
@@ -344,20 +574,35 @@ export function Shell({ children }: { children: React.ReactNode }) {
             alignSelf: 'center',
             paddingHorizontal: 20,
             paddingVertical: 12,
-            gap: 10,
           }}
         >
           <View style={[styles.row, { justifyContent: 'space-between', flexWrap: 'nowrap' }]}>
             <Link href="/" asChild>
-              <Pressable accessibilityRole="link" style={{ minHeight: 44, justifyContent: 'center' }}>
-                <Text style={{ fontSize: 21, fontWeight: '800', color: C.ink, letterSpacing: -0.9 }}>
-                  MedhaVerse<Text style={{ color: C.orange }}>.</Text>
+              <Pressable
+                accessibilityRole="link"
+                style={{
+                  minHeight: 44,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 10,
+                }}
+              >
+                <BrandMark size={26} />
+                <Text
+                  style={{
+                    fontSize: 13,
+                    fontWeight: '800',
+                    color: C.ink,
+                    letterSpacing: 1.4,
+                  }}
+                >
+                  MEDHAVERSE
                 </Text>
               </Pressable>
             </Link>
 
             {isDesktop && (
-              <View style={[styles.row, { gap: 18 }]}>
+              <View style={[styles.row, { gap: 24 }]}>
                 {DESKTOP_LINKS.map((x) => {
                   const active = pathname === x.href;
                   return (
@@ -368,9 +613,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
                       >
                         <Text
                           style={{
-                            color: active ? C.orange : C.ink,
-                            fontSize: 14,
-                            fontWeight: active ? '700' : '600',
+                            color: active ? C.accentText : C.ink,
+                            fontSize: 11,
+                            fontWeight: active ? '800' : '600',
+                            letterSpacing: 0.9,
                           }}
                         >
                           {x.label}
@@ -387,12 +633,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
                     >
                       <Text
                         style={{
-                          color: pathname === '/review' ? C.orange : C.ink,
-                          fontSize: 14,
-                          fontWeight: '700',
+                          color: pathname === '/review' ? C.accentText : C.ink,
+                          fontSize: 11,
+                          fontWeight: '800',
+                          letterSpacing: 0.9,
                         }}
                       >
-                        Review queue
+                        REVIEW QUEUE
                       </Text>
                     </Pressable>
                   </Link>
@@ -400,38 +647,49 @@ export function Shell({ children }: { children: React.ReactNode }) {
               </View>
             )}
 
-            <View style={[styles.row, { gap: 8, flexWrap: 'nowrap' }]}>
-              {isDesktop && (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => router.push('/profile')}
-                  style={{
-                    minHeight: 44,
-                    paddingHorizontal: 12,
-                    borderRadius: 11,
-                    borderWidth: 1,
-                    borderColor: C.lineStrong,
-                    justifyContent: 'center',
-                    backgroundColor: pathname === '/profile' ? C.soft : C.white,
-                  }}
-                >
-                  <Text style={{ fontSize: 13, fontWeight: '600', color: C.ink }}>Pilot & Sign-in</Text>
-                </Pressable>
-              )}
+            <View style={[styles.row, { gap: 10, flexWrap: 'nowrap' }]}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Pilot identity and settings"
+                onPress={() => router.push('/profile')}
+                style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: 999,
+                  borderWidth: 1,
+                  borderColor: pathname === '/profile' ? C.accent : C.lineStrong,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: pathname === '/profile' ? C.accentPale : C.white,
+                }}
+              >
+                <Ionicons name="person-outline" size={18} color={C.ink} />
+              </Pressable>
               <Pressable
                 onPress={() => router.push('/create')}
                 accessibilityRole="button"
                 accessibilityLabel="List material"
                 style={({ pressed }) => ({
-                  backgroundColor: C.ink,
-                  borderRadius: 11,
-                  paddingHorizontal: 15,
+                  borderRadius: 999,
+                  borderWidth: 1,
+                  borderColor: C.lineStrong,
+                  paddingHorizontal: 18,
                   minHeight: 44,
                   justifyContent: 'center',
-                  opacity: pressed ? 0.78 : 1,
+                  backgroundColor: C.white,
+                  opacity: pressed ? 0.72 : 1,
                 })}
               >
-                <Text style={{ color: C.white, fontWeight: '700', fontSize: 13 }}>List material</Text>
+                <Text
+                  style={{
+                    color: C.ink,
+                    fontWeight: '700',
+                    fontSize: 11,
+                    letterSpacing: 0.9,
+                  }}
+                >
+                  LIST MATERIAL
+                </Text>
               </Pressable>
             </View>
           </View>
@@ -439,20 +697,27 @@ export function Shell({ children }: { children: React.ReactNode }) {
       </View>
 
       <ScrollView
+        ref={scrollRef}
         style={{ flex: 1 }}
-        contentContainerStyle={{ flexGrow: 1, paddingBottom: isDesktop ? 40 : 24 }}
+        contentContainerStyle={{ flexGrow: 1 }}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={[styles.content, { paddingTop: 18 }]}>
+        {/* Pilot Demo Simulation Strip */}
+        <View
+          style={{
+            backgroundColor: C.creamSoft,
+            borderBottomWidth: 1,
+            borderColor: C.line,
+            paddingHorizontal: 20,
+            paddingVertical: 10,
+          }}
+        >
           <View
             style={{
-              marginBottom: 18,
-              padding: 12,
-              borderRadius: 14,
-              backgroundColor: C.soft,
-              borderWidth: 1,
-              borderColor: C.line,
-              gap: 10,
+              width: '100%',
+              maxWidth: 1180,
+              alignSelf: 'center',
+              gap: 8,
             }}
           >
             <View style={[styles.row, { justifyContent: 'space-between' }]}>
@@ -471,7 +736,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => router.push('/organisation')}
-                  style={{ minHeight: 34, justifyContent: 'center' }}
+                  style={{ minHeight: 32, justifyContent: 'center' }}
                 >
                   <Text style={{ fontSize: 12, fontWeight: '700', color: C.ink }}>
                     {activeOrganisation.name} ({activeOrganisation.status})
@@ -495,20 +760,20 @@ export function Shell({ children }: { children: React.ReactNode }) {
                     accessibilityLabel={`Switch demo role to ${item.label}`}
                     accessibilityState={{ selected: active }}
                     style={{
-                      minHeight: 40,
-                      paddingHorizontal: 13,
+                      minHeight: 38,
+                      paddingHorizontal: 14,
                       justifyContent: 'center',
-                      borderRadius: 10,
-                      backgroundColor: active ? C.white : 'transparent',
+                      borderRadius: 999,
+                      backgroundColor: active ? C.ink : C.white,
                       borderWidth: 1,
-                      borderColor: active ? C.lineStrong : 'transparent',
+                      borderColor: active ? C.ink : C.line,
                     }}
                   >
                     <Text
                       style={{
-                        fontSize: 13,
-                        fontWeight: active ? '700' : '500',
-                        color: active ? C.ink : C.muted,
+                        fontSize: 12,
+                        fontWeight: '700',
+                        color: active ? C.white : C.ink,
                       }}
                     >
                       {isDesktop ? item.label : item.short}
@@ -526,20 +791,20 @@ export function Shell({ children }: { children: React.ReactNode }) {
                       onPress={() => setOrganisationId(org.id)}
                       accessibilityRole="button"
                       style={{
-                        minHeight: 40,
-                        paddingHorizontal: 12,
+                        minHeight: 38,
+                        paddingHorizontal: 14,
                         justifyContent: 'center',
-                        borderRadius: 10,
-                        backgroundColor: selected ? C.pale : C.white,
+                        borderRadius: 999,
+                        backgroundColor: selected ? C.accentPale : C.white,
                         borderWidth: 1,
-                        borderColor: selected ? C.orange : C.line,
+                        borderColor: selected ? C.accent : C.line,
                       }}
                     >
                       <Text
                         style={{
                           fontSize: 12,
                           fontWeight: '700',
-                          color: selected ? C.orange : C.muted,
+                          color: selected ? C.accentText : C.muted,
                         }}
                       >
                         Org: {org.name.replace(' (Demo)', '')}
@@ -549,11 +814,179 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 })}
             </ScrollView>
           </View>
+        </View>
 
-          {children}
+        {fullBleedHero ? (
+          <View style={{ flex: 1 }}>{children}</View>
+        ) : (
+          <View style={[styles.content, { paddingTop: 28, flex: 1 }]}>{children}</View>
+        )}
+
+        {/* Warm Cream Editorial Footer (Frame 15 Reference) */}
+        <View
+          style={{
+            backgroundColor: C.cream,
+            borderTopWidth: 1,
+            borderColor: C.line,
+            paddingTop: 42,
+            paddingBottom: 34,
+            paddingHorizontal: 20,
+          }}
+        >
+          <View style={{ width: '100%', maxWidth: 1180, alignSelf: 'center', gap: 34 }}>
+            <View style={{ alignItems: 'center' }}>
+              <Button label="List material" onPress={() => router.push('/create')} />
+            </View>
+
+            <View
+              style={{
+                flexDirection: 'row',
+                flexWrap: 'wrap',
+                justifyContent: 'space-between',
+                gap: 28,
+              }}
+            >
+              <View style={{ flexBasis: 280, flexGrow: 1, gap: 12 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <BrandMark size={28} />
+                  <Text
+                    style={{
+                      fontSize: 15,
+                      fontWeight: '800',
+                      color: C.ink,
+                      letterSpacing: 1.4,
+                    }}
+                  >
+                    MEDHAVERSE
+                  </Text>
+                </View>
+                <Text style={styles.small}>
+                  Rajasthan industrial surplus pilot. All demo lots, entities, and checks are
+                  illustrative; marketplace activity never implies EPR compliance.
+                </Text>
+              </View>
+
+              <View style={{ minWidth: 160, gap: 8 }}>
+                <Text style={styles.small}>Quick Links</Text>
+                {(
+                  [
+                    ['HOME', '/'],
+                    ['EXPLORE', '/market'],
+                    ['WORKSPACE', '/workspace'],
+                    ['EXCHANGES', '/activity'],
+                    ['LEDGER', '/ledger'],
+                    ['EPR INTAKE', '/epr'],
+                  ] as const
+                ).map(([label, href]) => (
+                  <Pressable
+                    key={href}
+                    accessibilityRole="link"
+                    onPress={() => router.push(href)}
+                    style={{ minHeight: 28, justifyContent: 'center' }}
+                  >
+                    <Text
+                      style={{
+                        fontSize: 11,
+                        fontWeight: '700',
+                        letterSpacing: 0.8,
+                        color: C.ink,
+                      }}
+                    >
+                      {label}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+
+              <View style={{ minWidth: 200, gap: 10 }}>
+                <Text style={styles.small}>Pilot Governance</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => router.push('/trust')}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}
+                >
+                  <View
+                    style={{
+                      width: 38,
+                      height: 38,
+                      borderRadius: 999,
+                      borderWidth: 1,
+                      borderColor: C.lineStrong,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Ionicons name="shield-checkmark-outline" size={16} color={C.ink} />
+                  </View>
+                  <Text style={{ fontSize: 11, fontWeight: '700', letterSpacing: 0.8, color: C.ink }}>
+                    TRUST & BOUNDARIES
+                  </Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => router.push('/organisation')}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}
+                >
+                  <View
+                    style={{
+                      width: 38,
+                      height: 38,
+                      borderRadius: 999,
+                      borderWidth: 1,
+                      borderColor: C.lineStrong,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Ionicons name="business-outline" size={16} color={C.ink} />
+                  </View>
+                  <Text style={{ fontSize: 11, fontWeight: '700', letterSpacing: 0.8, color: C.ink }}>
+                    ORGANISATIONS & SITES
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+
+            <View
+              style={[
+                styles.row,
+                {
+                  justifyContent: 'space-between',
+                  borderTopWidth: 1,
+                  borderColor: C.line,
+                  paddingTop: 18,
+                },
+              ]}
+            >
+              <Text style={styles.small}>MedhaVerse Rajasthan Pilot · Synthetic Demo</Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}
+              >
+                <Text style={{ fontSize: 11, fontWeight: '700', letterSpacing: 0.8, color: C.ink }}>
+                  BACK TO TOP
+                </Text>
+                <View
+                  style={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: 999,
+                    borderWidth: 1,
+                    borderColor: C.lineStrong,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Text style={{ fontSize: 15, fontWeight: '700', color: C.ink }}>↑</Text>
+                </View>
+              </Pressable>
+            </View>
+          </View>
         </View>
       </ScrollView>
 
+      {/* Mobile / Narrow Bottom Tab Navigation */}
       {!isDesktop && (
         <View
           style={{
@@ -574,7 +1007,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
               (tab.href === '/workspace' && (pathname === '/create' || pathname === '/ledger')) ||
               (tab.href === '/market' && pathname === '/lot') ||
               (tab.href === '/profile' &&
-                (pathname === '/review' || pathname === '/epr' || pathname === '/organisation' || pathname === '/trust'));
+                (pathname === '/review' ||
+                  pathname === '/epr' ||
+                  pathname === '/organisation' ||
+                  pathname === '/trust'));
             return (
               <Pressable
                 key={tab.href}
@@ -594,13 +1030,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 <Ionicons
                   name={active ? tab.activeIcon : tab.icon}
                   size={20}
-                  color={active ? C.orange : C.muted}
+                  color={active ? C.accent : C.muted}
                 />
                 <Text
                   style={{
                     fontSize: 11,
                     fontWeight: active ? '700' : '500',
-                    color: active ? C.orange : C.muted,
+                    color: active ? C.accentText : C.muted,
                   }}
                 >
                   {tab.label}
