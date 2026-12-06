@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 export const C = {
   ink: '#222224',
   muted: '#6E6E73',
@@ -28,6 +30,33 @@ export const C = {
   badBg: '#FBEDE8',
   neutralText: '#48484A',
   neutralBg: '#F2F2F7',
+} as const;
+
+export const FONT = {
+  regular: Platform.select({
+    web: 'BodoniModa_400Regular, "Bodoni Moda", Georgia, serif',
+    default: 'BodoniModa_400Regular',
+  }),
+  medium: Platform.select({
+    web: 'BodoniModa_500Medium, "Bodoni Moda", Georgia, serif',
+    default: 'BodoniModa_500Medium',
+  }),
+  semibold: Platform.select({
+    web: 'BodoniModa_600SemiBold, "Bodoni Moda", Georgia, serif',
+    default: 'BodoniModa_600SemiBold',
+  }),
+  bold: Platform.select({
+    web: 'BodoniModa_700Bold, "Bodoni Moda", Georgia, serif',
+    default: 'BodoniModa_700Bold',
+  }),
+  extrabold: Platform.select({
+    web: 'BodoniModa_800ExtraBold, "Bodoni Moda", Georgia, serif',
+    default: 'BodoniModa_800ExtraBold',
+  }),
+  italic: Platform.select({
+    web: 'BodoniModa_600SemiBold_Italic, "Bodoni Moda", Georgia, serif',
+    default: 'BodoniModa_600SemiBold_Italic',
+  }),
 } as const;
 
 export type SemanticTone = 'ok' | 'warn' | 'bad' | 'neutral';

@@ -14,9 +14,9 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSession, type Role } from '@/lib/session';
-import { C, statusTone, TONE_COLORS } from '@/theme/tokens';
+import { C, FONT, statusTone, TONE_COLORS } from '@/theme/tokens';
 
-export { C };
+export { C, FONT };
 
 export const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: C.ivory },
@@ -29,16 +29,28 @@ export const styles = StyleSheet.create({
   },
   eyebrow: {
     color: C.accentText,
+    fontFamily: FONT.bold,
     fontSize: 11,
-    fontWeight: '700',
     letterSpacing: 1.0,
     textTransform: 'uppercase',
   },
-  title: { fontSize: 56, lineHeight: 62, fontWeight: '800', letterSpacing: -2.5, color: C.ink },
-  heading: { fontSize: 34, lineHeight: 40, fontWeight: '800', letterSpacing: -1.3, color: C.ink },
-  subtitle: { fontSize: 15, lineHeight: 23, color: C.muted },
-  body: { fontSize: 15, lineHeight: 22, color: C.ink },
-  small: { fontSize: 13, lineHeight: 19, color: C.muted },
+  title: {
+    fontFamily: FONT.extrabold,
+    fontSize: 58,
+    lineHeight: 64,
+    letterSpacing: -1.4,
+    color: C.ink,
+  },
+  heading: {
+    fontFamily: FONT.bold,
+    fontSize: 34,
+    lineHeight: 41,
+    letterSpacing: -0.7,
+    color: C.ink,
+  },
+  subtitle: { fontFamily: FONT.regular, fontSize: 16, lineHeight: 24, color: C.muted },
+  body: { fontFamily: FONT.regular, fontSize: 15, lineHeight: 23, color: C.ink },
+  small: { fontFamily: FONT.medium, fontSize: 13, lineHeight: 19, color: C.muted },
   card: {
     backgroundColor: C.white,
     borderColor: C.line,
@@ -56,9 +68,10 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 11,
     color: C.ink,
+    fontFamily: FONT.medium,
     fontSize: 15,
   },
-  label: { fontSize: 13, fontWeight: '700', color: C.ink, marginBottom: 6 },
+  label: { fontFamily: FONT.bold, fontSize: 13, color: C.ink, marginBottom: 6 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, alignItems: 'center' },
   divider: { height: 1, backgroundColor: C.line, marginVertical: 10 },
 });
@@ -148,7 +161,7 @@ export function TagBadge({
         alignSelf: 'flex-start',
       }}
     >
-      <Text style={{ fontSize: 11, fontWeight: '700', color: text }}>{label}</Text>
+      <Text style={{ fontFamily: FONT.bold, fontSize: 11, color: text }}>{label}</Text>
     </View>
   );
 }
@@ -222,8 +235,8 @@ export function ArrowActionLink({
     >
       <Text
         style={{
+          fontFamily: FONT.bold,
           fontSize: 11,
-          fontWeight: '700',
           letterSpacing: 0.9,
           color: C.ink,
           textTransform: 'uppercase',
@@ -292,8 +305,8 @@ export function Button({
     >
       <Text
         style={{
+          fontFamily: FONT.bold,
           color: textColor,
-          fontWeight: '700',
           fontSize: 12,
           letterSpacing: 0.7,
           textTransform: 'uppercase',
@@ -590,8 +603,8 @@ export function Shell({
                 <BrandMark size={26} />
                 <Text
                   style={{
-                    fontSize: 13,
-                    fontWeight: '800',
+                    fontFamily: FONT.extrabold,
+                    fontSize: 15,
                     color: C.ink,
                     letterSpacing: 1.4,
                   }}
@@ -851,8 +864,8 @@ export function Shell({
                   <BrandMark size={28} />
                   <Text
                     style={{
-                      fontSize: 15,
-                      fontWeight: '800',
+                      fontFamily: FONT.extrabold,
+                      fontSize: 16,
                       color: C.ink,
                       letterSpacing: 1.4,
                     }}

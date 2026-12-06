@@ -9,6 +9,7 @@ import {
   Button,
   C,
   CircleArrowButton,
+  FONT,
   Notice,
   Shell,
   TagBadge,
@@ -85,7 +86,8 @@ export default function HomeScreen() {
               <Text
                 style={[
                   styles.title,
-                  isCompact && { fontSize: 40, lineHeight: 46, letterSpacing: -1.8 },
+                  { fontFamily: FONT.italic },
+                  isCompact && { fontSize: 40, lineHeight: 46, letterSpacing: -1.0 },
                 ]}
               >
                 supply.
@@ -199,7 +201,7 @@ export default function HomeScreen() {
                 >
                   <Ionicons name="add-circle-outline" size={20} color={C.ink} />
                 </View>
-                <Text style={{ fontSize: 20, fontWeight: '800', color: C.ink }}>
+                <Text style={{ fontFamily: FONT.bold, fontSize: 22, color: C.ink }}>
                   4-Step Lot Capture
                 </Text>
                 <Text style={styles.subtitle}>
@@ -243,7 +245,7 @@ export default function HomeScreen() {
                 >
                   <Ionicons name="search-outline" size={20} color={C.ink} />
                 </View>
-                <Text style={{ fontSize: 20, fontWeight: '800', color: C.ink }}>
+                <Text style={{ fontFamily: FONT.bold, fontSize: 22, color: C.ink }}>
                   Discover Eligible Supply
                 </Text>
                 <Text style={styles.subtitle}>
@@ -286,7 +288,7 @@ export default function HomeScreen() {
                 >
                   <Ionicons name="document-text-outline" size={20} color={C.ink} />
                 </View>
-                <Text style={{ fontSize: 20, fontWeight: '800', color: C.ink }}>
+                <Text style={{ fontFamily: FONT.bold, fontSize: 22, color: C.ink }}>
                   Site Material Ledger
                 </Text>
                 <Text style={styles.subtitle}>
@@ -320,10 +322,10 @@ export default function HomeScreen() {
           </Text>
           <Text
             style={{
-              fontSize: isCompact ? 56 : 82,
-              lineHeight: isCompact ? 62 : 90,
-              fontWeight: '800',
-              letterSpacing: -3,
+              fontFamily: FONT.extrabold,
+              fontSize: isCompact ? 56 : 84,
+              lineHeight: isCompact ? 64 : 94,
+              letterSpacing: -1.5,
               color: C.accentBright,
             }}
           >
