@@ -27,7 +27,7 @@ export function Input({label,value,onChangeText,placeholder,multiline=false,keyb
 }
 export function Pill({label,tone='green'}:{label:string;tone?:'green'|'orange'|'neutral'}) { return <View style={{backgroundColor:tone==='orange'?C.pale:tone==='green'?C.soft:C.ivory,borderRadius:100,paddingHorizontal:11,paddingVertical:6,alignSelf:'flex-start'}}><Text style={{color:tone==='orange'?C.orange:C.ink,fontSize:11,fontWeight:'700',textTransform:'uppercase',letterSpacing:.5}}>{label.replaceAll('_',' ')}</Text></View>; }
 export function Notice({children,error=false}:{children:React.ReactNode;error?:boolean}) { return <View style={{padding:15,borderRadius:12,backgroundColor:error?C.pale:C.soft}}><Text style={[styles.small,{color:error?C.orange:C.muted}]}>{children}</Text></View>; }
-export function SectionHead({eyebrow,title,description}:{eyebrow?:string;title:string;description?:string}) { return <View style={{gap:8,marginBottom:25}}>{eyebrow&&<Text style={styles.eyebrow}>{eyebrow}</Text>}<Text style={styles.heading}>{title}</Text>{description&&<Text style={styles.subtitle}>{description}</Text>}</View>; }
+export function SectionHead({eyebrow,title,description}:{eyebrow?:string;title:string;description?:string}) { return <View style={{gap:8,marginBottom:25}}>{!!eyebrow&&<Text style={styles.eyebrow}>{eyebrow}</Text>}<Text style={styles.heading}>{title}</Text>{!!description&&<Text style={styles.subtitle}>{description}</Text>}</View>; }
 
 const links = [{label:'Explore materials',href:'/market'},{label:'Workspace',href:'/workspace'},{label:'Activity',href:'/activity'},{label:'EPR',href:'/epr'}] as const;
 export function Shell({children}:{children:React.ReactNode}) {

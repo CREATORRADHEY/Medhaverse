@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Pressable, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, Platform, Pressable, Text, View } from 'react-native';
 import { C } from './medha';
 
 /** A single material object with a calm circular motion, not a sequence of slides. */
 export function MaterialOrbit() {
+  const useNativeDriver=Platform.OS!=='web';
   const [turn]=useState(()=>new Animated.Value(0));
   const [float]=useState(()=>new Animated.Value(0));
   const [press]=useState(()=>new Animated.Value(1));
@@ -16,22 +17,22 @@ export function MaterialOrbit() {
       reduced.current=enabled;
       if(enabled)return;
       ambient.current=Animated.parallel([
-        Animated.loop(Animated.timing(turn,{toValue:1,duration:18000,useNativeDriver:true})),
+        Animated.loop(Animated.timing(turn,{toValue:1,duration:18000,useNativeDriver})),
         Animated.loop(Animated.sequence([
-          Animated.timing(float,{toValue:1,duration:2300,useNativeDriver:true}),
-          Animated.timing(float,{toValue:0,duration:2300,useNativeDriver:true}),
+          Animated.timing(float,{toValue:1,duration:2300,useNativeDriver}),
+          Animated.timing(float,{toValue:0,duration:2300,useNativeDriver}),
         ])),
       ]);
       ambient.current.start();
     });
     return ()=>{active=false;ambient.current?.stop();};
-  },[turn,float]);
+  },[turn,float,useNativeDriver]);
   const replay=useCallback(()=>{
     if(reduced.current)return;
     press.stopAnimation();
     press.setValue(.92);
-    Animated.spring(press,{toValue:1,stiffness:210,damping:12,mass:.7,useNativeDriver:true}).start();
-  },[press]);
+    Animated.spring(press,{toValue:1,stiffness:210,damping:12,mass:.7,useNativeDriver}).start();
+  },[press,useNativeDriver]);
   const rotate=turn.interpolate({inputRange:[0,1],outputRange:['0deg','360deg']});
   const lift=float.interpolate({inputRange:[0,1],outputRange:[0,-7]});
   return <View style={{width:'100%',maxWidth:460,aspectRatio:1,alignSelf:'center',justifyContent:'center'}}>
