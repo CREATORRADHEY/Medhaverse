@@ -11,6 +11,7 @@ import { registerExchangeRoutes } from './modules/exchanges.js';
 import { registerReviewRoutes } from './modules/review.js';
 import { registerLedgerRoutes } from './modules/ledger.js';
 import { registerEprRoutes } from './modules/epr.js';
+import { registerDashboardRoutes } from './modules/dashboard.js';
 
 export async function buildApp(db: Database, options: { demo: boolean }) {
   const app = Fastify({
@@ -88,6 +89,7 @@ export async function buildApp(db: Database, options: { demo: boolean }) {
   await registerReviewRoutes(app, db, options);
   await registerLedgerRoutes(app, db, options);
   await registerEprRoutes(app, db, options);
+  await registerDashboardRoutes(app, db, options);
 
   return app;
 }

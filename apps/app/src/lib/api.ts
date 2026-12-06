@@ -98,6 +98,7 @@ export type Lot = {
   minQuantityKg?: number;
   quantityUnit?: 'kg';
   pricePerKg: number | null;
+  totalValueInr?: number | null;
   currency?: string;
   condition: string;
   availabilityWindow?: string;
@@ -186,11 +187,13 @@ export type Order = {
   delivered_kg?: number;
   accepted_kg?: number;
   unit_price_inr?: number | null;
+  estimatedValueInr?: number | null;
   status: string;
   checks_status?: string;
   checks_note?: string | null;
   material: string;
   viewerRole?: 'seller' | 'buyer' | 'reviewer' | 'other';
+  nextActionLabel?: string;
   permittedActions?: string[];
   events?: OrderEvent[];
   handoffs?: Handoff[];
@@ -252,6 +255,33 @@ export type EprAssessment = {
   reviewedAt?: string | null;
   reviewNotes?: string | null;
   createdAt?: string;
+};
+
+export type DashboardAction = {
+  id: string;
+  label: string;
+  detail: string;
+  href: string;
+  count?: number;
+};
+
+export type DashboardResponse = {
+  role: 'reviewer' | 'member';
+  marketSummary: {
+    liveLotsCount: number;
+    cities: string[];
+    featuredLots: Lot[];
+  };
+  workspaceSummary: {
+    organisationId: string;
+    myLotsCount: number;
+    draftCount: number;
+    pendingInquiriesCount: number;
+    activeOrdersCount: number;
+    closedExchangeKg: number;
+  } | null;
+  reviewQueueTotal: number;
+  nextActions: DashboardAction[];
 };
 
 export type ApiCallOptions = {

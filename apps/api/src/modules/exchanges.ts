@@ -24,7 +24,7 @@ const inquiryBody = z.object({
   quantity: z.number().positive().max(10_000_000).optional(),
   quantityKg: z.number().positive().max(10_000_000).optional(),
   unit: z.enum(['kg', 'tonnes']).default('kg'),
-  message: z.string().trim().min(10).max(1000),
+  message: z.string().trim().min(2).max(1000).default('Interested in booking pickup for this lot.'),
 });
 
 const orderEventBody = z.object({
@@ -38,7 +38,7 @@ const orderEventBody = z.object({
     'dispute_resolved_cancelled',
     'cancelled',
   ]),
-  note: z.string().trim().min(8).max(1000),
+  note: z.string().trim().max(1000).optional(),
   quantity: z.number().positive().max(10_000_000).optional(),
   unit: z.enum(['kg', 'tonnes']).default('kg'),
   vehicleRef: z.string().trim().max(80).optional(),
@@ -46,6 +46,44 @@ const orderEventBody = z.object({
   reasonCode: z.enum(['weight_mismatch', 'quality_mismatch', 'documentation', 'other']).optional(),
   claimedWeightKg: z.number().nonnegative().max(10_000_000).optional(),
 });
+
+function resolveOrderEventNote(event: string, note?: string): string {
+  if (note && note.trim().length >= 2) return note.trim();
+  const defaults: Record<string, string> = {
+    checks_approved: 'Documentation checks approved.',
+    picked_up: 'Pickup recorded at factory gate.',
+    delivered: 'Delivered to buyer facility.',
+    accepted: 'Buyer verified and accepted delivery.',
+    disputed: 'Weight or condition issue flagged.',
+    dispute_resolved_accepted: 'Dispute resolved and quantity accepted.',
+    dispute_resolved_cancelled: 'Dispute resolved and order cancelled.',
+    cancelled: 'Order cancelled prior to pickup.',
+  };
+  return defaults[event] || 'Order updated.';
+}
+
+function resolveNextActionLabel(
+  status: OrderStatus,
+  viewerRole: 'seller' | 'buyer' | 'reviewer' | 'other'
+): string {
+  if (status === 'pending_checks') {
+    return viewerRole === 'reviewer' ? 'Approve check' : 'Waiting for approval';
+  }
+  if (status === 'ready_for_pickup') {
+    return viewerRole === 'seller' ? 'Dispatch truck' : 'Waiting for pickup';
+  }
+  if (status === 'in_transit') {
+    return viewerRole === 'seller' ? 'Mark delivered' : 'In transit to buyer';
+  }
+  if (status === 'delivered') {
+    return viewerRole === 'buyer' ? 'Confirm receipt' : 'Waiting for buyer confirmation';
+  }
+  if (status === 'disputed') {
+    return viewerRole === 'reviewer' ? 'Resolve issue' : 'Under review';
+  }
+  if (status === 'closed') return 'Completed';
+  return 'Cancelled';
+}
 
 async function checkOrderEvidenceGate(
   db: Database,
@@ -440,9 +478,14 @@ export async function registerExchangeRoutes(
           delivered_kg: Number(row.delivered_kg ?? 0),
           accepted_kg: Number(row.accepted_kg ?? 0),
           unit_price_inr: row.unit_price_inr == null ? null : Number(row.unit_price_inr),
+          estimatedValueInr:
+            row.unit_price_inr == null
+              ? null
+              : Math.round(Number(row.quantity_kg) * Number(row.unit_price_inr)),
           quantityUnit: 'kg',
           currency: 'INR',
           viewerRole,
+          nextActionLabel: resolveNextActionLabel(row.status as OrderStatus, viewerRole),
           permittedActions: getOrderPermittedActions(row.status as OrderStatus, viewerRole),
           events,
           handoffs,
@@ -516,9 +559,14 @@ export async function registerExchangeRoutes(
       delivered_kg: Number(row.delivered_kg ?? 0),
       accepted_kg: Number(row.accepted_kg ?? 0),
       unit_price_inr: row.unit_price_inr == null ? null : Number(row.unit_price_inr),
+      estimatedValueInr:
+        row.unit_price_inr == null
+          ? null
+          : Math.round(Number(row.quantity_kg) * Number(row.unit_price_inr)),
       quantityUnit: 'kg',
       currency: 'INR',
       viewerRole,
+      nextActionLabel: resolveNextActionLabel(row.status as OrderStatus, viewerRole),
       permittedActions: getOrderPermittedActions(row.status as OrderStatus, viewerRole),
       events,
       handoffs,
@@ -529,7 +577,9 @@ export async function registerExchangeRoutes(
   app.post('/v1/orders/:id/events', async (req, reply) => {
     const user = await authenticate(req, options.demo);
     const { id } = idParam.parse(req.params);
-    const b = orderEventBody.parse(req.body);
+    const parsed = orderEventBody.parse(req.body);
+    const resolvedNote = resolveOrderEventNote(parsed.event, parsed.note);
+    const b = { ...parsed, note: resolvedNote };
 
     return withIdempotency(db, req, reply, user, `POST:/v1/orders/${id}/events:${b.event}`, async () => {
       const order = (

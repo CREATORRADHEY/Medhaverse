@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
 import type { Metadata } from 'expo-router/server';
-import { Text, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { api, errorMessage, type Category, type Lot } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import {
@@ -22,10 +23,17 @@ import {
 
 export function generateMetadata(): Metadata {
   return {
-    title: 'Explore materials | MedhaVerse',
-    description: 'Search and filter reviewed industrial surplus lots in the Rajasthan pilot.',
+    title: 'Buy Scrap | MedhaVerse',
+    description: 'Browse verified industrial scrap and surplus lots across Rajasthan.',
   };
 }
+
+const CITY_CHIPS = [
+  { value: '', label: 'All cities' },
+  { value: 'Jaipur', label: 'Jaipur' },
+  { value: 'Bhiwadi', label: 'Bhiwadi' },
+  { value: 'Jodhpur', label: 'Jodhpur' },
+];
 
 export default function Market() {
   const { role } = useSession();
@@ -37,9 +45,8 @@ export default function Market() {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
   const [location, setLocation] = useState('');
-  const [condition, setCondition] = useState('');
   const [minQty, setMinQty] = useState('');
-  const [availability, setAvailability] = useState('');
+  const [showMoreFilters, setShowMoreFilters] = useState(false);
 
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -56,11 +63,9 @@ export default function Market() {
       setError('');
       try {
         const params = new URLSearchParams();
-        if (query.trim()) params.set('material', query.trim());
+        if (query.trim()) params.set('q', query.trim());
         if (category) params.set('category', category);
-        if (location.trim()) params.set('location', location.trim());
-        if (condition.trim()) params.set('condition', condition.trim());
-        if (availability.trim()) params.set('availability', availability.trim());
+        if (location) params.set('location', location);
         if (minQty.trim() && Number(minQty) > 0) params.set('minQuantityKg', String(Number(minQty)));
         params.set('limit', '12');
         params.set('offset', String(offset));
@@ -78,7 +83,7 @@ export default function Market() {
         setLoading(false);
       }
     },
-    [role, query, category, location, condition, availability, minQty]
+    [role, query, category, location, minQty]
   );
 
   useFocusEffect(
@@ -91,185 +96,183 @@ export default function Market() {
     setQuery('');
     setCategory('');
     setLocation('');
-    setCondition('');
     setMinQty('');
-    setAvailability('');
   };
 
   const categoryOptions = [
-    { value: '', label: 'All streams' },
+    { value: '', label: 'All materials' },
     ...categories.map((c) => ({ value: c.slug, label: c.label.split('&')[0].trim() })),
   ];
 
   return (
     <Shell>
       <SectionHead
-        eyebrow="BUY SCRAP & SURPLUS"
-        title="Find verified factory material."
-        description="Filter by material, city, dry/sorted condition, and available kg. Private company documents stay hidden until an order moves forward."
+        eyebrow="BUY SCRAP"
+        title="Find factory scrap lots."
+        description="Search by material, city, or weight. Send a quantity request to lock stock."
       />
 
       <View style={[styles.card, { marginBottom: 20, gap: 14 }]}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-          <View style={{ flex: 2, minWidth: 200 }}>
-            <Input
-              label="Material or keyword"
-              value={query}
-              onChangeText={setQuery}
-              placeholder="e.g. cardboard, steel, HDPE"
-            />
-          </View>
-          <View style={{ flex: 1, minWidth: 160 }}>
-            <Input
-              label="Location (city or state)"
-              value={location}
-              onChangeText={setLocation}
-              placeholder="e.g. Jaipur"
-            />
-          </View>
-          <View style={{ flex: 1, minWidth: 140 }}>
-            <Input
-              label="Min available (kg)"
-              value={minQty}
-              onChangeText={setMinQty}
-              keyboardType="decimal-pad"
-              placeholder="e.g. 200"
-            />
-          </View>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 10,
+            backgroundColor: C.soft,
+            borderWidth: 1,
+            borderColor: C.line,
+            borderRadius: 14,
+            paddingHorizontal: 14,
+            minHeight: 48,
+          }}
+        >
+          <Ionicons name="search-outline" size={18} color={C.muted} />
+          <TextInput
+            accessibilityLabel="Search scrap lots"
+            value={query}
+            onChangeText={setQuery}
+            onSubmitEditing={() => load(0, false)}
+            placeholder="Search cardboard, steel, HDPE, Sitapura..."
+            placeholderTextColor="#78787D"
+            style={{ flex: 1, fontFamily: UI_FONT, fontSize: 15, color: C.ink }}
+          />
+          {!!query && (
+            <Pressable onPress={() => setQuery('')} accessibilityLabel="Clear search">
+              <Ionicons name="close-circle" size={18} color={C.muted} />
+            </Pressable>
+          )}
         </View>
 
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-          <View style={{ flex: 1, minWidth: 180 }}>
-            <Input
-              label="Condition"
-              value={condition}
-              onChangeText={setCondition}
-              placeholder="e.g. Dry, baled"
-            />
-          </View>
-          <View style={{ flex: 1, minWidth: 180 }}>
-            <Input
-              label="Availability"
-              value={availability}
-              onChangeText={setAvailability}
-              placeholder="e.g. Mon–Sat, immediate"
-            />
-          </View>
-        </View>
+        <ChipSelect label="City" options={CITY_CHIPS} value={location} onChange={setLocation} />
 
         {categories.length > 0 && (
           <ChipSelect
-            label="Category filter"
+            label="Material type"
             options={categoryOptions}
             value={category}
             onChange={setCategory}
           />
         )}
 
+        {showMoreFilters && (
+          <View style={{ maxWidth: 260 }}>
+            <Input
+              label="Minimum available (kg)"
+              value={minQty}
+              onChangeText={setMinQty}
+              keyboardType="decimal-pad"
+              placeholder="e.g. 200"
+            />
+          </View>
+        )}
+
         <View style={[styles.row, { justifyContent: 'space-between' }]}>
-          <View style={styles.row}>
-            <Button label="Apply filters" onPress={() => load(0, false)} />
-            <Button secondary label="Reset" onPress={clearFilters} />
+          <View style={[styles.row, { gap: 10 }]}>
+            <Button label="Search" onPress={() => load(0, false)} />
+            {(query || category || location || minQty) && (
+              <Button secondary label="Clear" onPress={clearFilters} />
+            )}
+            <Pressable
+              onPress={() => setShowMoreFilters((v) => !v)}
+              style={{ minHeight: 40, justifyContent: 'center', paddingHorizontal: 8 }}
+            >
+              <Text style={{ fontFamily: UI_FONT, fontSize: 12, fontWeight: '700', color: C.accentText }}>
+                {showMoreFilters ? 'Less filters −' : 'Min kg filter +'}
+              </Text>
+            </Pressable>
           </View>
           <Text style={styles.small}>
-            {total} eligible {total === 1 ? 'listing' : 'listings'} found
+            {total} {total === 1 ? 'lot' : 'lots'} available
           </Text>
         </View>
       </View>
 
       {!!error && <Notice error>{error}</Notice>}
-      {loading && <Text style={[styles.small, { marginBottom: 12 }]}>Loading materials…</Text>}
+      {loading && <Text style={[styles.small, { marginBottom: 12 }]}>Loading scrap lots…</Text>}
 
       {!loading && !lots.length && !error && (
         <EmptyState
-          title="No matching eligible material"
-          description="No published lots match those filters right now. Clear filters or switch to Producer to list and submit a new lot."
-          actionLabel="Clear filters"
+          title="No lots match those filters"
+          description="Try clearing your city or material filters, or post a new lot from Sell."
+          actionLabel="Show all lots"
           onAction={clearFilters}
         />
       )}
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
-        {lots.map((lot) => (
-          <View
-            key={lot.id}
-            style={[styles.card, { flexBasis: 310, flexGrow: 1, maxWidth: 560, justifyContent: 'space-between' }]}
-          >
-            <View style={{ gap: 10 }}>
-              <View style={[styles.row, { justifyContent: 'space-between' }]}>
-                <View style={[styles.row, { gap: 6 }]}>
-                  <Pill label={lot.status} />
-                  {lot.isIllustrative && <Pill label="Demo" tone="warn" />}
+        {lots.map((lot) => {
+          const estTotal =
+            lot.totalValueInr ??
+            (lot.pricePerKg != null ? Math.round(lot.availableKg * lot.pricePerKg) : null);
+          return (
+            <View
+              key={lot.id}
+              style={[
+                styles.card,
+                { flexBasis: 310, flexGrow: 1, maxWidth: 560, justifyContent: 'space-between' },
+              ]}
+            >
+              <View style={{ gap: 10 }}>
+                <View style={[styles.row, { justifyContent: 'space-between' }]}>
+                  <View style={[styles.row, { gap: 6 }]}>
+                    <Pill label={lot.status} />
+                    {lot.isIllustrative && <Pill label="Sample" tone="warn" />}
+                  </View>
+                  <Text style={styles.small}>
+                    {lot.city || 'Jaipur'} · {lot.state || 'Rajasthan'}
+                  </Text>
                 </View>
-                <Text style={styles.small}>
-                  {lot.city || 'Jaipur'} · {lot.state || 'Rajasthan'}
+
+                <Text style={{ fontFamily: FONT.bold, fontSize: 22, color: C.ink }}>
+                  {lot.material}
+                </Text>
+
+                <Text style={styles.small} numberOfLines={2}>
+                  {lot.condition} · Min {(lot.minQuantityKg ?? 1).toLocaleString('en-IN')} kg
+                  {lot.measurementBasis ? ` · ${lot.measurementBasis}` : ''}
                 </Text>
               </View>
 
-              <Text style={{ fontFamily: FONT.bold, fontSize: 22, color: C.ink }}>{lot.material}</Text>
-              <Text style={styles.subtitle} numberOfLines={3}>
-                {lot.description}
-              </Text>
-
-              {!!lot.matchReasons?.length && (
-                <View style={[styles.row, { gap: 6 }]}>
-                  {lot.matchReasons.map((reason) => (
-                    <View
-                      key={reason}
-                      style={{
-                        backgroundColor: C.soft,
-                        borderRadius: 8,
-                        paddingHorizontal: 9,
-                        paddingVertical: 4,
-                      }}
-                    >
-                      <Text style={{ fontFamily: UI_FONT, fontSize: 11, fontWeight: '600', color: C.muted }}>{reason}</Text>
-                    </View>
-                  ))}
-                </View>
-              )}
-            </View>
-
-            <View style={{ gap: 10 }}>
-              <View style={styles.divider} />
-              <View
-                style={{
-                  height: 6,
-                  borderRadius: 99,
-                  backgroundColor: C.soft,
-                  overflow: 'hidden',
-                }}
-              >
+              <View style={{ gap: 10 }}>
+                <View style={styles.divider} />
                 <View
                   style={{
-                    width: `${Math.min(100, Math.max(8, Math.round((lot.availableKg / Math.max(1, lot.quantityKg)) * 100)))}%`,
-                    height: '100%',
-                    backgroundColor: C.accentBright,
+                    height: 6,
                     borderRadius: 99,
+                    backgroundColor: C.soft,
+                    overflow: 'hidden',
                   }}
-                />
-              </View>
-              <View style={[styles.row, { justifyContent: 'space-between' }]}>
-                <Text style={{ fontWeight: '700', color: C.ink }}>
-                  {lot.availableKg.toLocaleString('en-IN')} / {lot.quantityKg.toLocaleString('en-IN')} kg
-                </Text>
-                <Text style={styles.small}>
-                  {lot.pricePerKg === null ? 'Price on inquiry' : `₹${lot.pricePerKg}/kg indicative`}
-                </Text>
-              </View>
-              <View style={[styles.row, { justifyContent: 'space-between', marginTop: 4 }]}>
-                <Text style={styles.small}>
-                  {lot.condition} · Min {(lot.minQuantityKg ?? 1).toLocaleString('en-IN')} kg
-                </Text>
-                <CircleArrowButton
-                  active
-                  accessibilityLabel={`View ${lot.material}`}
-                  onPress={() => router.push({ pathname: '/lot', params: { id: lot.id } })}
-                />
+                >
+                  <View
+                    style={{
+                      width: `${Math.min(100, Math.max(8, Math.round((lot.availableKg / Math.max(1, lot.quantityKg)) * 100)))}%`,
+                      height: '100%',
+                      backgroundColor: C.accentBright,
+                      borderRadius: 99,
+                    }}
+                  />
+                </View>
+
+                <View style={[styles.row, { justifyContent: 'space-between' }]}>
+                  <View>
+                    <Text style={{ fontFamily: UI_FONT, fontWeight: '800', fontSize: 20, color: C.accentText }}>
+                      {lot.pricePerKg != null ? `₹${lot.pricePerKg}/kg` : 'Rate on request'}
+                    </Text>
+                    <Text style={styles.small}>
+                      {lot.availableKg.toLocaleString('en-IN')} kg ready
+                      {estTotal != null ? ` · Est. ₹${estTotal.toLocaleString('en-IN')}` : ''}
+                    </Text>
+                  </View>
+                  <CircleArrowButton
+                    active
+                    accessibilityLabel={`Open ${lot.material}`}
+                    onPress={() => router.push({ pathname: '/lot', params: { id: lot.id } })}
+                  />
+                </View>
               </View>
             </View>
-          </View>
-        ))}
+          );
+        })}
       </View>
 
       {hasMore && (

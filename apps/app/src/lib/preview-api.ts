@@ -199,20 +199,77 @@ export async function previewApi<T>(role: Role, path: string, options?: ApiCallO
     const sites = state.sites.filter((s) => s.organisationId === orgId);
     return { items: sites.map((s) => ({ ...s, assigned: role !== 'operator' || s.id === 'jaipur' })) } as T;
   }
+  if (route === '/v1/dashboard' && method === 'GET') {
+    const org = url.searchParams.get('organisationId') || '';
+    const liveLots = state.lots
+      .filter((x) => x.status === 'published' && x.availableKg > 0)
+      .map((x) => {
+        const site = state.sites.find((s) => s.id === x.siteId);
+        return {
+          ...x,
+          city: site?.city ?? 'Jaipur',
+          state: site?.state ?? 'Rajasthan',
+          totalValueInr: x.pricePerKg == null ? null : Math.round(x.availableKg * x.pricePerKg),
+        };
+      })
+      .reverse();
+    const myLots = state.lots.filter((x) => x.organisationId === org);
+    const pendingInquiriesCount = state.inquiries.filter(
+      (i) => i.status === 'pending' && (i.buyer_id === org || state.lots.find((l) => l.id === i.lot_id)?.organisationId === org)
+    ).length;
+    const activeOrdersCount = state.orders.filter(
+      (o) => (o.seller_id === org || o.buyer_id === org) && !['closed', 'cancelled'].includes(o.status)
+    ).length;
+    const closedExchangeKg = state.orders
+      .filter((o) => o.seller_id === org && o.status === 'closed')
+      .reduce((s, o) => s + o.quantity_kg, 0);
+    return {
+      role: role === 'reviewer' ? 'reviewer' : 'member',
+      marketSummary: {
+        liveLotsCount: liveLots.length,
+        cities: ['Jaipur', 'Bhiwadi', 'Jodhpur'],
+        featuredLots: liveLots.slice(0, 6),
+      },
+      workspaceSummary:
+        role === 'reviewer' || !org
+          ? null
+          : {
+              organisationId: org,
+              myLotsCount: myLots.length,
+              draftCount: myLots.filter((l) => l.status === 'draft' || l.status === 'needs_changes').length,
+              pendingInquiriesCount,
+              activeOrdersCount,
+              closedExchangeKg,
+            },
+      reviewQueueTotal: role === 'reviewer' ? state.lots.filter((l) => l.status === 'submitted').length : 0,
+      nextActions: liveLots.length
+        ? [{ id: 'browse', label: `${liveLots.length} verified lot ready`, detail: 'Check rate & book pickup.', href: '/market', count: liveLots.length }]
+        : [],
+    } as T;
+  }
   if (route === '/v1/lots' && method === 'GET') {
     const org = url.searchParams.get('organisationId');
-    const q = (url.searchParams.get('material') || '').toLowerCase();
+    const q = (url.searchParams.get('q') || url.searchParams.get('material') || '').toLowerCase();
+    const cat = url.searchParams.get('category') || '';
     const loc = (url.searchParams.get('location') || '').toLowerCase();
     const items = state.lots
       .filter((x) => {
         if (org) return x.organisationId === org;
         const site = state.sites.find((s) => s.id === x.siteId);
+        const hay = `${x.material} ${x.description} ${x.condition} ${site?.city ?? ''} ${site?.state ?? ''}`.toLowerCase();
         const locOk = !loc || `${site?.city ?? ''} ${site?.state ?? ''}`.toLowerCase().includes(loc);
-        return x.status === 'published' && x.availableKg > 0 && x.material.toLowerCase().includes(q) && locOk;
+        const catOk = !cat || x.categorySlug === cat;
+        return x.status === 'published' && x.availableKg > 0 && (!q || hay.includes(q)) && locOk && catOk;
       })
       .map((x) => {
         const site = state.sites.find((s) => s.id === x.siteId);
-        return { ...x, city: site?.city ?? 'Jaipur', state: site?.state ?? 'Rajasthan', siteName: site?.name };
+        return {
+          ...x,
+          city: site?.city ?? 'Jaipur',
+          state: site?.state ?? 'Rajasthan',
+          siteName: site?.name,
+          totalValueInr: x.pricePerKg == null ? null : Math.round(x.availableKg * x.pricePerKg),
+        };
       })
       .reverse();
     return { items, total: items.length, limit: 24, offset: 0, hasMore: false } as T;
@@ -222,14 +279,15 @@ export async function previewApi<T>(role: Role, path: string, options?: ApiCallO
     const qty = Number(body.quantity ?? body.quantityKg);
     if (!Number.isFinite(qty) || qty <= 0) fail('Enter a positive quantity.');
     const kg = body.unit === 'tonnes' ? qty * 1000 : qty;
+    const submitNow = Boolean(body.submitNow);
     const lot: LotRecord = {
       id: id(),
       organisationId: String(body.organisationId || 'producer'),
       siteId: String(body.siteId || 'jaipur'),
       categorySlug: String(body.categorySlug || 'corrugated-cardboard'),
       material: String(body.material || '').trim(),
-      origin: String(body.origin || 'Industrial line'),
-      description: String(body.description || '').trim(),
+      origin: String(body.origin || 'Factory floor'),
+      description: String(body.description || `${body.material} — ${body.condition}`).trim(),
       measurementBasis: body.measurementBasis === 'measured' ? 'measured' : 'estimated',
       submittedQuantity: qty,
       submittedUnit: body.unit === 'tonnes' ? 'tonnes' : 'kg',
@@ -239,7 +297,7 @@ export async function previewApi<T>(role: Role, path: string, options?: ApiCallO
       pricePerKg: body.pricePerKg == null ? null : Number(body.pricePerKg),
       condition: String(body.condition || ''),
       availabilityWindow: String(body.availabilityWindow || 'Ready for pickup'),
-      status: 'draft',
+      status: submitNow ? 'submitted' : 'draft',
       requiresClassificationReview: body.categorySlug === 'unknown',
       isIllustrative: true,
       version: 0,
@@ -275,7 +333,7 @@ export async function previewApi<T>(role: Role, path: string, options?: ApiCallO
       quantity_kg: qty,
       submitted_quantity: qty,
       submitted_unit: 'kg',
-      message: String(body.message),
+      message: String(body.message || 'Interested in booking pickup for this lot.'),
       status: 'pending',
       created_at: new Date().toISOString(),
     };

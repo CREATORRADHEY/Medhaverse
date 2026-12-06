@@ -76,7 +76,7 @@ export default function Workspace() {
       await api(role, `/v1/lots/${id}/cancel`, {
         method: 'POST',
         organisationId,
-        body: { reason: 'Cancelled by seller in workspace' },
+        body: { reason: 'Cancelled by seller' },
       });
       await load();
     } catch (e) {
@@ -114,76 +114,61 @@ export default function Workspace() {
   return (
     <Shell>
       <SectionHead
-        eyebrow="FACTORY WORKSPACE"
+        eyebrow="MY LOTS & COMPANY"
         title={
-          role === 'producer'
-            ? 'Your factory scrap lots.'
-            : role === 'operator'
-              ? 'Site floor operator workspace.'
-              : role === 'buyer'
-                ? 'Buyer procurement workspace.'
-                : role === 'compliance'
-                  ? 'Compliance & EPR workspace.'
-                  : 'Internal reviewer workspace.'
+          role === 'buyer'
+            ? 'Buyer workspace.'
+            : role === 'compliance'
+              ? 'Compliance & EPR.'
+              : role === 'reviewer'
+                ? 'Reviewer queue.'
+                : 'Your factory scrap lots.'
         }
-        description="Create and submit factory scrap lots, track review notes, and jump to orders or your site stock log."
+        description="Post and manage lots, or open your site stock log, factory units, and EPR intake."
       />
 
       {role === 'reviewer' ? (
-        <View style={[styles.card, { maxWidth: 620 }]}>
-          <Text style={styles.body}>
-            Platform reviewers operate in a separate trust boundary. Open the restricted queue to
-            review organisations, submitted lots, order checks, disputes, and EPR assessments.
-          </Text>
+        <View style={[styles.card, { maxWidth: 560 }]}>
+          <Text style={styles.body}>Open the Review Queue to approve lots, checks, and companies.</Text>
           <Button label="Open review queue" onPress={() => router.push('/review')} />
         </View>
       ) : (
         <View style={{ gap: 18 }}>
           {!!activeOrganisation && activeOrganisation.status !== 'verified' && (
             <Notice tone={activeOrganisation.status === 'suspended' ? 'error' : 'warn'}>
-              Organisation {activeOrganisation.name} is currently {activeOrganisation.status}.{' '}
-              {activeOrganisation.status === 'suspended'
-                ? 'Trading actions are suspended.'
-                : 'Verification is required before lots can be submitted or inquiries sent.'}
+              {activeOrganisation.name} is {activeOrganisation.status}. Verification is needed before posting live lots.
             </Notice>
           )}
 
           {!!error && <Notice error>{error}</Notice>}
 
           <View style={[styles.row, { gap: 10 }]}>
-            {canManageLots && (
-              <Button label="+ New 4-step listing" onPress={() => router.push('/create')} />
-            )}
-            <Button secondary label="Site material ledger" onPress={() => router.push('/ledger')} />
-            <Button secondary label="Exchanges & orders" onPress={() => router.push('/activity')} />
-            <Button
-              secondary
-              label="Organisation & sites"
-              onPress={() => router.push('/organisation')}
-            />
+            {canManageLots && <Button label="+ Post Scrap" onPress={() => router.push('/create')} />}
+            <Button secondary label="Stock Log" onPress={() => router.push('/ledger')} />
+            <Button secondary label="Company & Sites" onPress={() => router.push('/organisation')} />
             {(role === 'producer' || role === 'compliance') && (
-              <Button secondary label="EPR intake" onPress={() => router.push('/epr')} />
+              <Button secondary label="EPR Intake" onPress={() => router.push('/epr')} />
             )}
           </View>
 
           {!!ledger && (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-              <View style={[styles.card, { flex: 1, minWidth: 180 }]}>
-                <Text style={styles.small}>LOT RECORDS</Text>
-                <Text style={[styles.heading, { fontSize: 32 }]}>{lots.length}</Text>
+              <View style={[styles.card, { flex: 1, minWidth: 160 }]}>
+                <Text style={styles.small}>TOTAL LOTS</Text>
+                <Text style={[styles.heading, { fontSize: 30 }]}>{lots.length}</Text>
               </View>
-              <View style={[styles.card, { flex: 1, minWidth: 180 }]}>
-                <Text style={styles.small}>ALLOCATED</Text>
-                <Text style={[styles.heading, { fontSize: 32 }]}>
+              <View style={[styles.card, { flex: 1, minWidth: 160 }]}>
+                <Text style={styles.small}>BOOKED</Text>
+                <Text style={[styles.heading, { fontSize: 30 }]}>
                   {ledger.summary.allocatedKg.toLocaleString('en-IN')}{' '}
-                  <Text style={{ fontSize: 15 }}>kg</Text>
+                  <Text style={{ fontSize: 14 }}>kg</Text>
                 </Text>
               </View>
-              <View style={[styles.card, { flex: 1, minWidth: 180 }]}>
-                <Text style={styles.small}>BUYER ACCEPTED</Text>
-                <Text style={[styles.heading, { fontSize: 32 }]}>
+              <View style={[styles.card, { flex: 1, minWidth: 160 }]}>
+                <Text style={styles.small}>DELIVERED & ACCEPTED</Text>
+                <Text style={[styles.heading, { fontSize: 30, color: C.accentText }]}>
                   {ledger.closedExchangeKg.toLocaleString('en-IN')}{' '}
-                  <Text style={{ fontSize: 15 }}>kg</Text>
+                  <Text style={{ fontSize: 14 }}>kg</Text>
                 </Text>
               </View>
             </View>
@@ -191,32 +176,29 @@ export default function Workspace() {
 
           {role === 'buyer' ? (
             <EmptyState
-              title="Discover eligible industrial surplus"
-              description="Search verified Rajasthan listings by material, city, condition, and quantity, then follow inquiries and deliveries under Exchanges."
-              actionLabel="Explore materials"
+              title="Ready to buy sorted scrap?"
+              description="Search live lots in Buy Scrap or track your bookings under Orders."
+              actionLabel="Browse scrap lots"
               onAction={() => router.push('/market')}
             />
           ) : role === 'compliance' ? (
             <EmptyState
-              title="Compliance & ledger records"
-              description="Inspect site-specific material history in the Ledger or record legal-entity applicability reviews in the EPR workspace."
-              actionLabel="Open EPR workspace"
+              title="Compliance & Site Records"
+              description="Open EPR Intake for legal applicability or check site stock logs."
+              actionLabel="Open EPR Intake"
               onAction={() => router.push('/epr')}
             />
           ) : loading ? (
-            <Text style={styles.small}>Loading workspace…</Text>
+            <Text style={styles.small}>Loading lots…</Text>
           ) : !lots.length ? (
             <EmptyState
-              title="No lots created yet"
-              description="Start a 4-step material capture to draft a lot, attach evidence metadata, and submit for human review."
-              actionLabel="Create first listing"
+              title="No lots posted yet"
+              description="Post your factory scrap material, weight, and rate per kg in one screen."
+              actionLabel="+ Post Scrap"
               onAction={() => router.push('/create')}
             />
           ) : (
             <View style={{ gap: 12 }}>
-              <Text style={{ fontSize: 20, fontWeight: '800', color: C.ink }}>
-                Company material lots
-              </Text>
               {lots.map((lot) => {
                 const isEditing = editingId === lot.id;
                 const editable = lot.status === 'draft' || lot.status === 'needs_changes';
@@ -230,8 +212,8 @@ export default function Workspace() {
                         <Text style={styles.small}>
                           {lot.siteName || lot.siteId} ({lot.city}) ·{' '}
                           {lot.availableKg.toLocaleString('en-IN')} /{' '}
-                          {lot.quantityKg.toLocaleString('en-IN')} kg ·{' '}
-                          {lot.measurementBasis || 'estimated'}
+                          {lot.quantityKg.toLocaleString('en-IN')} kg
+                          {lot.pricePerKg != null ? ` · ₹${lot.pricePerKg}/kg` : ''}
                         </Text>
                       </View>
                       <Pill label={lot.status} />
@@ -239,32 +221,32 @@ export default function Workspace() {
 
                     {!!lot.reviewReason && (
                       <Notice tone={lot.status === 'needs_changes' ? 'error' : 'info'}>
-                        Reviewer note: {lot.reviewReason}
+                        Note: {lot.reviewReason}
                       </Notice>
                     )}
 
                     {isEditing && (
                       <View style={{ gap: 10, paddingTop: 6 }}>
                         <Input
-                          label="Updated quantity (kg)"
+                          label="Quantity (kg)"
                           value={editQty}
                           onChangeText={setEditQty}
                           keyboardType="decimal-pad"
                         />
                         <Input
-                          label="Updated condition"
+                          label="Condition"
                           value={editCondition}
                           onChangeText={setEditCondition}
                         />
                         <View style={styles.row}>
                           <Button
-                            label={busy === lot.id ? 'Saving…' : 'Save changes'}
+                            label={busy === lot.id ? 'Saving…' : 'Save'}
                             disabled={!!busy}
                             onPress={() => saveEdit(lot)}
                           />
                           <Button
                             secondary
-                            label="Cancel edit"
+                            label="Close"
                             onPress={() => setEditingId(null)}
                           />
                         </View>
@@ -274,13 +256,13 @@ export default function Workspace() {
                     <View style={styles.row}>
                       <Button
                         secondary
-                        label="View detail"
+                        label="Open"
                         onPress={() => router.push({ pathname: '/lot', params: { id: lot.id } })}
                       />
                       {editable && !isEditing && (
                         <Button
                           secondary
-                          label="Quick edit"
+                          label="Edit"
                           onPress={() => {
                             setEditingId(lot.id);
                             setEditQty(String(lot.quantityKg));
@@ -290,7 +272,7 @@ export default function Workspace() {
                       )}
                       {editable && (
                         <Button
-                          label={busy === lot.id ? 'Submitting…' : 'Submit for review'}
+                          label={busy === lot.id ? 'Submitting…' : 'Submit for listing'}
                           disabled={!!busy}
                           onPress={() => submitLot(lot.id)}
                         />
@@ -298,7 +280,7 @@ export default function Workspace() {
                       {(editable || lot.status === 'submitted' || lot.status === 'published') && (
                         <Button
                           secondary
-                          label="Cancel lot"
+                          label="Cancel"
                           disabled={!!busy}
                           onPress={() => cancelLot(lot.id)}
                         />
@@ -309,8 +291,6 @@ export default function Workspace() {
               })}
             </View>
           )}
-
-          {!!ledger && <Notice>{ledger.note}</Notice>}
         </View>
       )}
     </Shell>

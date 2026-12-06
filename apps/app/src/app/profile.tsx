@@ -6,11 +6,11 @@ import { useSession, type Role } from '@/lib/session';
 import { Button, C, Notice, Pill, SectionHead, Shell, styles } from '@/components/medha';
 
 const ROLE_CARDS: { role: Role; title: string; scope: string }[] = [
-  { role: 'producer', title: 'Producer Owner', scope: 'Full access to own company, sites, invites, lots, inquiries, orders & ledger.' },
-  { role: 'operator', title: 'Site Operator', scope: 'Scoped strictly to assigned site (Sitapura Unit, Jaipur); blocked at Bhiwadi.' },
-  { role: 'buyer', title: 'Buyer Procurement', scope: 'Discover eligible lots, submit inquiries, accept or dispute deliveries.' },
-  { role: 'compliance', title: 'Compliance Manager', scope: 'Manage EPR applicability intake and inspect site ledger records.' },
-  { role: 'reviewer', title: 'MedhaVerse Reviewer', scope: 'Separate trust boundary: review orgs, lots, demo order checks, disputes & EPR.' },
+  { role: 'producer', title: 'Factory Owner', scope: 'Post scrap, manage sites, reply to buyers, and view stock logs.' },
+  { role: 'operator', title: 'Site Operator', scope: 'Assigned unit only (Sitapura Unit, Jaipur); blocked at Bhiwadi.' },
+  { role: 'buyer', title: 'Scrap Buyer', scope: 'Search lots, request stock, and confirm deliveries.' },
+  { role: 'compliance', title: 'Compliance / EPR', scope: 'Manage EPR checks and inspect factory stock logs.' },
+  { role: 'reviewer', title: 'Reviewer', scope: 'Approve companies, scrap lots, gate checks, and disputes.' },
 ];
 
 export default function ProfileScreen() {
@@ -37,9 +37,9 @@ export default function ProfileScreen() {
   return (
     <Shell>
       <SectionHead
-        eyebrow="PILOT IDENTITY & PRODUCTION GATES"
-        title="Demo role simulation vs production sign-in."
-        description="This local build uses an explicit demo role header for pilot testing. Production deployment requires verified Supabase JWT authentication and never accepts client-selected role headers."
+        eyebrow="ACCOUNT & DEMO ROLES"
+        title="Switch role or reset demo."
+        description="Test Factory Owner, Buyer, Site Operator, Compliance, or Reviewer views locally."
       />
 
       {!!msg && <Notice tone="ok">{msg}</Notice>}
@@ -113,13 +113,10 @@ export default function ProfileScreen() {
 
         <View style={styles.card}>
           <Text style={{ fontSize: 19, fontWeight: '800', color: C.ink }}>
-            Production sign-in & blocked gates
+            Live production sign-in
           </Text>
           <Text style={styles.small}>
-            In production (`NODE_ENV=production` / `DEMO_MODE=false`), `x-demo-actor` is rejected
-            with 401. Real transactions are blocked until Supabase Auth (`SUPABASE_URL`), persistent
-            PostgreSQL (`DATABASE_URL`), private document storage (`EVIDENCE_STORAGE_BUCKET`),
-            category-specific permit rules, and qualified reviewer provisioning are configured.
+            Client role switching works only in local demo mode. Live deployments require verified user login, encrypted document storage, and qualified compliance review before commercial dispatch.
           </Text>
         </View>
       </View>

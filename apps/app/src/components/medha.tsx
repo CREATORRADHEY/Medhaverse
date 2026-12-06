@@ -414,6 +414,37 @@ export function ChipSelect<T extends string>({
   );
 }
 
+export function formatStatusLabel(status: string): string {
+  const labels: Record<string, string> = {
+    published: 'Live',
+    submitted: 'In Review',
+    draft: 'Draft',
+    reserved: 'Booked',
+    needs_changes: 'Needs Changes',
+    pending_checks: 'Awaiting Checks',
+    ready_for_pickup: 'Ready for Pickup',
+    in_transit: 'In Transit',
+    delivered: 'Delivered',
+    closed: 'Completed',
+    disputed: 'Issue Flagged',
+    cancelled: 'Cancelled',
+    pending: 'Pending',
+    accepted: 'Accepted',
+    declined: 'Declined',
+    verified: 'Verified',
+    unverified: 'Unverified',
+    suspended: 'Suspended',
+    uploaded: 'Uploaded',
+    expired: 'Expired',
+    rejected: 'Rejected',
+    needs_expert_review: 'Needs Review',
+    possibly_applicable: 'Possibly Applicable',
+    confirmed_applicable: 'Confirmed Applicable',
+    not_applicable: 'Not Applicable',
+  };
+  return labels[status] ?? status.replaceAll('_', ' ');
+}
+
 export function Pill({
   label,
   tone,
@@ -437,8 +468,8 @@ export function Pill({
       style={{
         backgroundColor: colors.bg,
         borderRadius: 8,
-        paddingHorizontal: 11,
-        paddingVertical: 5,
+        paddingHorizontal: 10,
+        paddingVertical: 4,
         alignSelf: 'flex-start',
       }}
     >
@@ -448,11 +479,10 @@ export function Pill({
           color: colors.text,
           fontSize: 11,
           fontWeight: '700',
-          textTransform: 'uppercase',
-          letterSpacing: 0.5,
+          letterSpacing: 0.4,
         }}
       >
-        {label.replaceAll('_', ' ')}
+        {formatStatusLabel(label)}
       </Text>
     </View>
   );
@@ -545,10 +575,10 @@ export function EmptyState({
 }
 
 const DEMO_ROLES: { role: Role; short: string; label: string }[] = [
-  { role: 'producer', short: 'Factory Owner', label: 'Factory Owner' },
+  { role: 'producer', short: 'Seller', label: 'Factory Owner' },
   { role: 'operator', short: 'Operator', label: 'Site Operator' },
-  { role: 'buyer', short: 'Scrap Buyer', label: 'Scrap Buyer' },
-  { role: 'compliance', short: 'EPR / Compliance', label: 'EPR / Compliance' },
+  { role: 'buyer', short: 'Buyer', label: 'Scrap Buyer' },
+  { role: 'compliance', short: 'EPR', label: 'Compliance' },
   { role: 'reviewer', short: 'Reviewer', label: 'Reviewer' },
 ];
 
@@ -556,16 +586,13 @@ const DESKTOP_LINKS = [
   { label: 'BUY SCRAP', href: '/market' },
   { label: 'MY LOTS', href: '/workspace' },
   { label: 'ORDERS', href: '/activity' },
-  { label: 'STOCK LOG', href: '/ledger' },
-  { label: 'EPR', href: '/epr' },
 ] as const;
 
 const MOBILE_TABS = [
   { label: 'Home', href: '/', icon: 'home-outline' as const, activeIcon: 'home' as const },
+  { label: 'Buy', href: '/market', icon: 'search-outline' as const, activeIcon: 'search' as const },
   { label: 'My Lots', href: '/workspace', icon: 'layers-outline' as const, activeIcon: 'layers' as const },
-  { label: 'Buy Scrap', href: '/market', icon: 'search-outline' as const, activeIcon: 'search' as const },
   { label: 'Orders', href: '/activity', icon: 'swap-horizontal-outline' as const, activeIcon: 'swap-horizontal' as const },
-  { label: 'Profile', href: '/profile', icon: 'person-outline' as const, activeIcon: 'person' as const },
 ] as const;
 
 export function Shell({
@@ -577,11 +604,13 @@ export function Shell({
 }) {
   const { role, setRole, activeOrganisation, organisations, setOrganisationId, apiOnline } =
     useSession();
+  const [roleBarOpen, setRoleBarOpen] = React.useState(false);
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const isDesktop = Platform.OS === 'web' && width > 840;
+  const activeRoleMeta = DEMO_ROLES.find((r) => r.role === role) ?? DEMO_ROLES[0];
 
   return (
     <View style={[styles.page, { paddingTop: Platform.OS === 'web' ? 0 : insets.top }]}>
@@ -606,9 +635,9 @@ export function Shell({
                 <Text
                   style={{
                     fontFamily: FONT.bold,
-                    fontSize: 17,
+                    fontSize: 18,
                     color: C.ink,
-                    letterSpacing: 0.6,
+                    letterSpacing: 0.4,
                   }}
                 >
                   MedhaVerse
@@ -617,9 +646,13 @@ export function Shell({
             </Link>
 
             {isDesktop && (
-              <View style={[styles.row, { gap: 24 }]}>
+              <View style={[styles.row, { gap: 28 }]}>
                 {DESKTOP_LINKS.map((x) => {
-                  const active = pathname === x.href;
+                  const active =
+                    pathname === x.href ||
+                    (x.href === '/market' && pathname === '/lot') ||
+                    (x.href === '/workspace' &&
+                      (pathname === '/ledger' || pathname === '/epr' || pathname === '/organisation'));
                   return (
                     <Link key={x.href} href={x.href} asChild>
                       <Pressable
@@ -630,9 +663,9 @@ export function Shell({
                           style={{
                             fontFamily: UI_FONT,
                             color: active ? C.accentText : C.ink,
-                            fontSize: 12,
+                            fontSize: 13,
                             fontWeight: active ? '800' : '600',
-                            letterSpacing: 0.7,
+                            letterSpacing: 0.4,
                           }}
                         >
                           {x.label}
@@ -651,12 +684,12 @@ export function Shell({
                         style={{
                           fontFamily: UI_FONT,
                           color: pathname === '/review' ? C.accentText : C.ink,
-                          fontSize: 12,
+                          fontSize: 13,
                           fontWeight: '800',
-                          letterSpacing: 0.7,
+                          letterSpacing: 0.4,
                         }}
                       >
-                        REVIEW QUEUE
+                        REVIEW
                       </Text>
                     </Pressable>
                   </Link>
@@ -664,49 +697,64 @@ export function Shell({
               </View>
             )}
 
-            <View style={[styles.row, { gap: 10, flexWrap: 'nowrap' }]}>
+            <View style={[styles.row, { gap: 8, flexWrap: 'nowrap' }]}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Pilot role and company settings"
-                onPress={() => router.push('/profile')}
+                accessibilityLabel="Switch demo role or open account"
+                onPress={() => setRoleBarOpen((v) => !v)}
                 style={{
-                  width: 44,
-                  height: 44,
+                  minHeight: 42,
+                  paddingHorizontal: 12,
                   borderRadius: 999,
                   borderWidth: 1,
-                  borderColor: pathname === '/profile' ? C.accent : C.lineStrong,
+                  borderColor: roleBarOpen ? C.accent : C.lineStrong,
+                  flexDirection: 'row',
                   alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: pathname === '/profile' ? C.accentPale : C.white,
+                  gap: 6,
+                  backgroundColor: roleBarOpen ? C.accentPale : C.soft,
                 }}
               >
-                <Ionicons name="person-outline" size={18} color={C.ink} />
+                <View
+                  style={{
+                    width: 7,
+                    height: 7,
+                    borderRadius: 99,
+                    backgroundColor: apiOnline === false ? C.orange : C.accent,
+                  }}
+                />
+                <Text style={{ fontFamily: UI_FONT, fontSize: 12, fontWeight: '700', color: C.ink }}>
+                  {isDesktop ? activeRoleMeta.label : activeRoleMeta.short}
+                </Text>
+                <Ionicons
+                  name={roleBarOpen ? 'chevron-up' : 'chevron-down'}
+                  size={14}
+                  color={C.muted}
+                />
               </Pressable>
+
               <Pressable
                 onPress={() => router.push('/create')}
                 accessibilityRole="button"
                 accessibilityLabel="Sell factory scrap"
                 style={({ pressed }) => ({
                   borderRadius: 999,
-                  borderWidth: 1,
-                  borderColor: C.lineStrong,
-                  paddingHorizontal: 18,
-                  minHeight: 44,
+                  paddingHorizontal: 16,
+                  minHeight: 42,
                   justifyContent: 'center',
-                  backgroundColor: C.white,
-                  opacity: pressed ? 0.72 : 1,
+                  backgroundColor: C.accent,
+                  opacity: pressed ? 0.78 : 1,
                 })}
               >
                 <Text
                   style={{
                     fontFamily: UI_FONT,
-                    color: C.ink,
+                    color: C.white,
                     fontWeight: '700',
                     fontSize: 12,
-                    letterSpacing: 0.7,
+                    letterSpacing: 0.4,
                   }}
                 >
-                  SELL SCRAP
+                  + SELL
                 </Text>
               </Pressable>
             </View>
@@ -714,20 +762,15 @@ export function Shell({
         </View>
       </View>
 
-      <ScrollView
-        ref={scrollRef}
-        style={{ flex: 1 }}
-        contentContainerStyle={{ flexGrow: 1 }}
-        keyboardShouldPersistTaps="handled"
-      >
-        {/* Slim, single-bar Pilot Role Switcher */}
+      {/* Collapsible Demo Role Drawer (hidden by default for zero clutter) */}
+      {roleBarOpen && (
         <View
           style={{
-            backgroundColor: C.soft,
+            backgroundColor: C.creamSoft,
             borderBottomWidth: 1,
             borderColor: C.line,
             paddingHorizontal: 20,
-            paddingVertical: 8,
+            paddingVertical: 10,
           }}
         >
           <View
@@ -756,14 +799,17 @@ export function Shell({
                   marginRight: 4,
                 }}
               >
-                PILOT ROLE:
+                ACTING AS:
               </Text>
               {DEMO_ROLES.map((item) => {
                 const active = role === item.role;
                 return (
                   <Pressable
                     key={item.role}
-                    onPress={() => setRole(item.role)}
+                    onPress={() => {
+                      setRole(item.role);
+                      setRoleBarOpen(false);
+                    }}
                     accessibilityRole="button"
                     accessibilityLabel={`Switch demo role to ${item.label}`}
                     accessibilityState={{ selected: active }}
@@ -785,7 +831,7 @@ export function Shell({
                         color: active ? C.white : C.ink,
                       }}
                     >
-                      {isDesktop ? item.label : item.short}
+                      {item.label}
                     </Text>
                   </Pressable>
                 );
@@ -824,209 +870,109 @@ export function Shell({
                 })}
             </ScrollView>
 
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <View
-                style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: 99,
-                  backgroundColor: apiOnline ? C.accent : C.orange,
-                }}
-              />
-              <Text style={{ fontFamily: UI_FONT, fontSize: 12, color: C.muted }}>
-                {apiOnline === false ? 'API offline' : 'Demo mode'}
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                setRoleBarOpen(false);
+                router.push('/profile');
+              }}
+              style={{
+                minHeight: 34,
+                paddingHorizontal: 12,
+                borderRadius: 999,
+                backgroundColor: C.white,
+                borderWidth: 1,
+                borderColor: C.lineStrong,
+                justifyContent: 'center',
+              }}
+            >
+              <Text style={{ fontFamily: UI_FONT, fontSize: 12, fontWeight: '700', color: C.ink }}>
+                Account & Reset →
               </Text>
-            </View>
+            </Pressable>
           </View>
         </View>
+      )}
 
+      <ScrollView
+        ref={scrollRef}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ flexGrow: 1 }}
+        keyboardShouldPersistTaps="handled"
+      >
         {fullBleedHero ? (
           <View style={{ flex: 1 }}>{children}</View>
         ) : (
           <View style={[styles.content, { paddingTop: 28, flex: 1 }]}>{children}</View>
         )}
 
-        {/* Warm Cream Editorial Footer */}
+        {/* Minimal Warm Cream Footer */}
         <View
           style={{
             backgroundColor: C.cream,
             borderTopWidth: 1,
             borderColor: C.line,
-            paddingTop: 40,
-            paddingBottom: 32,
+            paddingVertical: 22,
             paddingHorizontal: 20,
           }}
         >
-          <View style={{ width: '100%', maxWidth: 1180, alignSelf: 'center', gap: 30 }}>
-            <View style={{ alignItems: 'center' }}>
-              <Button label="List factory scrap" onPress={() => router.push('/create')} />
+          <View
+            style={{
+              width: '100%',
+              maxWidth: 1180,
+              alignSelf: 'center',
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 16,
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <BrandMark size={22} />
+              <Text style={{ fontFamily: UI_FONT, fontSize: 13, fontWeight: '700', color: C.ink }}>
+                MedhaVerse · Rajasthan Pilot
+              </Text>
             </View>
 
-            <View
-              style={{
-                flexDirection: 'row',
-                flexWrap: 'wrap',
-                justifyContent: 'space-between',
-                gap: 28,
-              }}
-            >
-              <View style={{ flexBasis: 280, flexGrow: 1, gap: 10 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                  <BrandMark size={28} />
-                  <Text style={{ fontFamily: FONT.bold, fontSize: 18, color: C.ink }}>
-                    MedhaVerse
-                  </Text>
-                </View>
-                <Text style={styles.small}>
-                  Rajasthan B2B industrial scrap & surplus exchange pilot. Sample listings and demo
-                  checks are illustrative only.
-                </Text>
-              </View>
-
-              <View style={{ minWidth: 160, gap: 8 }}>
-                <Text style={styles.small}>Quick Links</Text>
-                {(
-                  [
-                    ['HOME', '/'],
-                    ['BUY SCRAP', '/market'],
-                    ['MY LOTS', '/workspace'],
-                    ['ORDERS', '/activity'],
-                    ['STOCK LOG', '/ledger'],
-                    ['EPR INTAKE', '/epr'],
-                  ] as const
-                ).map(([label, href]) => (
-                  <Pressable
-                    key={href}
-                    accessibilityRole="link"
-                    onPress={() => router.push(href)}
-                    style={{ minHeight: 28, justifyContent: 'center' }}
-                  >
-                    <Text
-                      style={{
-                        fontFamily: UI_FONT,
-                        fontSize: 12,
-                        fontWeight: '700',
-                        letterSpacing: 0.6,
-                        color: C.ink,
-                      }}
-                    >
-                      {label}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-
-              <View style={{ minWidth: 200, gap: 10 }}>
-                <Text style={styles.small}>Company & Rules</Text>
+            <View style={[styles.row, { gap: 18 }]}>
+              {(
+                [
+                  ['Buy Scrap', '/market'],
+                  ['My Lots', '/workspace'],
+                  ['Orders', '/activity'],
+                  ['Stock Log', '/ledger'],
+                  ['EPR', '/epr'],
+                  ['Rules', '/trust'],
+                ] as const
+              ).map(([label, href]) => (
                 <Pressable
-                  accessibilityRole="button"
-                  onPress={() => router.push('/trust')}
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}
+                  key={href}
+                  accessibilityRole="link"
+                  onPress={() => router.push(href)}
+                  style={{ minHeight: 32, justifyContent: 'center' }}
                 >
-                  <View
-                    style={{
-                      width: 38,
-                      height: 38,
-                      borderRadius: 999,
-                      borderWidth: 1,
-                      borderColor: C.lineStrong,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <Ionicons name="shield-checkmark-outline" size={16} color={C.ink} />
-                  </View>
-                  <Text
-                    style={{
-                      fontFamily: UI_FONT,
-                      fontSize: 12,
-                      fontWeight: '700',
-                      color: C.ink,
-                    }}
-                  >
-                    TRUST & BOUNDARIES
+                  <Text style={{ fontFamily: UI_FONT, fontSize: 12, fontWeight: '700', color: C.muted }}>
+                    {label}
                   </Text>
                 </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => router.push('/organisation')}
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}
-                >
-                  <View
-                    style={{
-                      width: 38,
-                      height: 38,
-                      borderRadius: 999,
-                      borderWidth: 1,
-                      borderColor: C.lineStrong,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <Ionicons name="business-outline" size={16} color={C.ink} />
-                  </View>
-                  <Text
-                    style={{
-                      fontFamily: UI_FONT,
-                      fontSize: 12,
-                      fontWeight: '700',
-                      color: C.ink,
-                    }}
-                  >
-                    COMPANY & SITES
-                  </Text>
-                </Pressable>
-              </View>
+              ))}
             </View>
 
-            <View
-              style={[
-                styles.row,
-                {
-                  justifyContent: 'space-between',
-                  borderTopWidth: 1,
-                  borderColor: C.line,
-                  paddingTop: 18,
-                },
-              ]}
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 36 }}
             >
-              <Text style={styles.small}>MedhaVerse Rajasthan Pilot · Illustrative Demo</Text>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}
-              >
-                <Text
-                  style={{
-                    fontFamily: UI_FONT,
-                    fontSize: 12,
-                    fontWeight: '700',
-                    letterSpacing: 0.6,
-                    color: C.ink,
-                  }}
-                >
-                  BACK TO TOP
-                </Text>
-                <View
-                  style={{
-                    width: 40,
-                    height: 40,
-                    borderRadius: 999,
-                    borderWidth: 1,
-                    borderColor: C.lineStrong,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <Text style={{ fontSize: 15, fontWeight: '700', color: C.ink }}>↑</Text>
-                </View>
-              </Pressable>
-            </View>
+              <Text style={{ fontFamily: UI_FONT, fontSize: 12, fontWeight: '700', color: C.ink }}>
+                Top ↑
+              </Text>
+            </Pressable>
           </View>
         </View>
       </ScrollView>
 
-      {/* Mobile Bottom Tab Bar */}
+      {/* Mobile Bottom Tab Bar (4 clean tabs) */}
       {!isDesktop && (
         <View
           style={{
@@ -1044,13 +990,9 @@ export function Shell({
           {MOBILE_TABS.map((tab) => {
             const active =
               pathname === tab.href ||
-              (tab.href === '/workspace' && (pathname === '/create' || pathname === '/ledger')) ||
-              (tab.href === '/market' && pathname === '/lot') ||
-              (tab.href === '/profile' &&
-                (pathname === '/review' ||
-                  pathname === '/epr' ||
-                  pathname === '/organisation' ||
-                  pathname === '/trust'));
+              (tab.href === '/workspace' &&
+                (pathname === '/create' || pathname === '/ledger' || pathname === '/epr' || pathname === '/organisation')) ||
+              (tab.href === '/market' && pathname === '/lot');
             return (
               <Pressable
                 key={tab.href}
@@ -1059,9 +1001,9 @@ export function Shell({
                 accessibilityLabel={tab.label}
                 accessibilityState={{ selected: active }}
                 style={{
-                  minHeight: 48,
-                  minWidth: 56,
-                  paddingHorizontal: 8,
+                  minHeight: 46,
+                  minWidth: 64,
+                  paddingHorizontal: 10,
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: 3,

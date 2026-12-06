@@ -14,17 +14,27 @@ import { normaliseQuantityKg } from './units.js';
 import { getLotPermittedActions, type LotStatus } from './state-machines.js';
 import { recordAudit, enqueueOutbox } from './audit.js';
 import { withIdempotency } from './idempotency.js';
+import { ALLOWED_MIMES } from './evidence.js';
 
 const idParam = z.object({ id: z.string().min(1) });
+
+const inlineEvidenceSchema = z.object({
+  title: z.string().trim().min(2).max(150),
+  docType: z.string().trim().min(2).max(80).default('weighment_photo'),
+  fileName: z.string().trim().min(3).max(180),
+  mimeType: z.string().trim().min(3).max(100).default('application/pdf'),
+  sizeBytes: z.number().int().positive().max(10_000_000).default(35000),
+  expiresAt: z.string().datetime().nullable().optional(),
+});
 
 const createLotBody = z.object({
   organisationId: z.string().min(1),
   siteId: z.string().min(1),
   categorySlug: z.string().trim().min(2).max(80).default('corrugated-cardboard'),
   material: z.string().trim().min(2).max(100),
-  origin: z.string().trim().min(3).max(160).default('Industrial packaging or conversion line'),
-  description: z.string().trim().min(20).max(2000),
-  measurementBasis: z.enum(['measured', 'estimated']).default('estimated'),
+  origin: z.string().trim().min(2).max(160).default('Factory floor / conversion line'),
+  description: z.string().trim().max(2000).optional(),
+  measurementBasis: z.enum(['measured', 'estimated']).default('measured'),
   quantity: z.number().positive().max(10_000_000).optional(),
   quantityKg: z.number().positive().max(10_000_000).optional(),
   unit: z.enum(['kg', 'tonnes']).default('kg'),
@@ -34,6 +44,8 @@ const createLotBody = z.object({
   availabilityWindow: z.string().trim().min(3).max(160).default('Ready for scheduled pickup'),
   availableFrom: z.string().datetime().nullable().optional(),
   availableUntil: z.string().datetime().nullable().optional(),
+  submitNow: z.boolean().default(false),
+  evidence: inlineEvidenceSchema.optional(),
 });
 
 const patchLotBody = z.object({
@@ -103,6 +115,10 @@ function shapeLot(
     minQuantityKg: Number(row.min_quantity_kg ?? 1),
     quantityUnit: 'kg' as const,
     pricePerKg: row.price_per_kg == null ? null : Number(row.price_per_kg),
+    totalValueInr:
+      row.price_per_kg == null
+        ? null
+        : Math.round(Number(row.available_kg) * Number(row.price_per_kg)),
     currency: row.currency ?? 'INR',
     condition: row.condition,
     availabilityWindow: row.availability_window ?? 'Ready for scheduled pickup',
@@ -144,6 +160,7 @@ export async function registerLotRoutes(
     const q = z
       .object({
         organisationId: z.string().optional(),
+        q: z.string().optional(),
         material: z.string().optional(),
         category: z.string().optional(),
         location: z.string().optional(),
@@ -200,6 +217,12 @@ export async function registerLotRoutes(
       `o.status = 'verified'`,
     ];
 
+    if (q.q?.trim()) {
+      params.push(`%${q.q.trim()}%`);
+      clauses.push(
+        `(lower(l.material) LIKE lower($${params.length}) OR lower(l.description) LIKE lower($${params.length}) OR lower(l.condition) LIKE lower($${params.length}) OR lower(c.label) LIKE lower($${params.length}) OR lower(s.city) LIKE lower($${params.length}) OR lower(s.state) LIKE lower($${params.length}) OR lower(COALESCE(s.industrial_area, '')) LIKE lower($${params.length}))`
+      );
+    }
     if (q.material?.trim()) {
       params.push(`%${q.material.trim()}%`);
       clauses.push(
@@ -238,6 +261,7 @@ export async function registerLotRoutes(
        FROM lots l
        JOIN organisations o ON o.id = l.organisation_id
        JOIN sites s ON s.id = l.site_id
+       LEFT JOIN material_categories c ON c.slug = l.category_slug
        WHERE ${clauses.join(' AND ')}`,
       params
     );
@@ -356,7 +380,7 @@ export async function registerLotRoutes(
     const b = createLotBody.parse(req.body);
     return withIdempotency(db, req, reply, user, 'POST:/v1/lots', async () => {
       const mem = await requireMembership(db, user, b.organisationId, ['owner', 'operator']);
-      await requireOrgNotSuspended(db, b.organisationId, false);
+      await requireOrgNotSuspended(db, b.organisationId, b.submitNow);
       await requireSiteAccess(db, user, b.organisationId, mem.role, b.siteId);
 
       const catRes = await db.query(
@@ -373,6 +397,23 @@ export async function registerLotRoutes(
         throw bad(400, 'This category is not permitted in the current pilot.', 'CATEGORY_NOT_PERMITTED');
       }
 
+      if (b.evidence) {
+        if (!(ALLOWED_MIMES as readonly string[]).includes(b.evidence.mimeType)) {
+          throw bad(
+            400,
+            `Unsupported file type '${b.evidence.mimeType}'. Allowed types: PDF, JPEG, PNG, WebP, CSV.`,
+            'INVALID_UPLOAD'
+          );
+        }
+        if (!options.demo && !process.env.EVIDENCE_STORAGE_BUCKET) {
+          throw bad(
+            501,
+            'Private object storage bucket must be configured before uploading live evidence.',
+            'STORAGE_NOT_CONFIGURED'
+          );
+        }
+      }
+
       const rawQty = b.quantity ?? b.quantityKg;
       if (!rawQty) {
         throw bad(400, 'Provide a positive material quantity.');
@@ -384,6 +425,11 @@ export async function registerLotRoutes(
       }
 
       const id = randomUUID();
+      const initialStatus: LotStatus = b.submitNow ? 'submitted' : 'draft';
+      const resolvedDescription =
+        b.description && b.description.trim().length >= 2
+          ? b.description.trim()
+          : `${b.material.trim()} — ${b.condition.trim()}`;
       const requiresClassificationReview = Boolean(cat.requires_expert_review) || cat.slug === 'unknown';
 
       const conn = await db.connect();
@@ -394,8 +440,8 @@ export async function registerLotRoutes(
             id, organisation_id, site_id, category_slug, material, origin, description,
             measurement_basis, submitted_quantity, submitted_unit, quantity_kg, available_kg,
             min_quantity_kg, price_per_kg, condition, availability_window,
-            available_from, available_until, requires_classification_review, is_illustrative
-          ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)`,
+            available_from, available_until, status, requires_classification_review, is_illustrative
+          ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)`,
           [
             id,
             b.organisationId,
@@ -403,7 +449,7 @@ export async function registerLotRoutes(
             cat.slug,
             b.material,
             b.origin,
-            b.description,
+            resolvedDescription,
             b.measurementBasis,
             rawQty,
             b.unit,
@@ -415,6 +461,7 @@ export async function registerLotRoutes(
             b.availabilityWindow,
             b.availableFrom ?? null,
             b.availableUntil ?? null,
+            initialStatus,
             requiresClassificationReview,
             options.demo,
           ]
@@ -429,6 +476,42 @@ export async function registerLotRoutes(
             `Draft created: ${rawQty} ${b.unit} (${quantityKg} kg normalised, ${b.measurementBasis}).`,
           ]
         );
+        if (b.evidence) {
+          const isPastExpiry = b.evidence.expiresAt
+            ? new Date(b.evidence.expiresAt).getTime() <= Date.now()
+            : false;
+          const evStatus = isPastExpiry ? 'expired' : 'uploaded';
+          const evId = randomUUID();
+          const safeFileName = b.evidence.fileName.replace(/[^a-zA-Z0-9._-]/g, '_');
+          const storageKey = `${options.demo ? 'demo' : 'private'}/${b.organisationId}/lot/${id}/${evId}-${safeFileName}`;
+          await conn.query(
+            `INSERT INTO evidence_files (
+              id, organisation_id, entity_type, entity_id, title, doc_type,
+              file_name, mime_type, size_bytes, storage_key, status, expires_at, uploaded_by
+            ) VALUES ($1,$2,'lot',$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+            [
+              evId,
+              b.organisationId,
+              id,
+              b.evidence.title,
+              b.evidence.docType,
+              safeFileName,
+              b.evidence.mimeType,
+              b.evidence.sizeBytes,
+              storageKey,
+              evStatus,
+              b.evidence.expiresAt ?? null,
+              user.id,
+            ]
+          );
+        }
+        if (b.submitNow) {
+          await conn.query(
+            `INSERT INTO lot_events (id, lot_id, actor_id, event_type, details)
+             VALUES ($1, $2, $3, 'submitted', 'Submitted for MedhaVerse material and classification review.')`,
+            [randomUUID(), id, user.id]
+          );
+        }
         await conn.query('COMMIT');
       } catch (err) {
         await conn.query('ROLLBACK');
@@ -443,14 +526,20 @@ export async function registerLotRoutes(
         organisationId: b.organisationId,
         entityType: 'lot',
         entityId: id,
-        action: 'draft_created',
+        action: b.submitNow ? 'created_and_submitted' : 'draft_created',
         details: `Quantity: ${quantityKg} kg (${b.measurementBasis}); category: ${cat.slug}`,
       });
+      if (b.submitNow) {
+        await enqueueOutbox(db, 'lot.submitted', 'lot', id, {
+          organisationId: b.organisationId,
+          categorySlug: cat.slug,
+        });
+      }
 
       return {
         body: {
           id,
-          status: 'draft' as const,
+          status: initialStatus,
           quantityKg,
           quantityUnit: 'kg' as const,
           requiresClassificationReview,

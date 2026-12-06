@@ -6,7 +6,7 @@ import { authenticate, isPlatformReviewer, requireMembership, requireReviewer } 
 import { bad } from './errors.js';
 import { recordAudit } from './audit.js';
 
-const ALLOWED_MIMES = [
+export const ALLOWED_MIMES = [
   'application/pdf',
   'image/jpeg',
   'image/png',

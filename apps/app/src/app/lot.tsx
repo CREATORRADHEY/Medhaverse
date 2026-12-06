@@ -1,17 +1,19 @@
 import { useCallback, useState } from 'react';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { api, createIdempotencyKey, errorMessage, type LotDetail } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import {
   Button,
   C,
   ChipSelect,
+  FONT,
   Input,
   Notice,
   Pill,
   SectionHead,
   Shell,
+  UI_FONT,
   styles,
 } from '@/components/medha';
 
@@ -23,6 +25,7 @@ export default function LotDetailScreen() {
   const [quantity, setQuantity] = useState('');
   const [unit, setUnit] = useState<'kg' | 'tonnes'>('kg');
   const [message, setMessage] = useState('');
+  const [showDetails, setShowDetails] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState('');
   const [busy, setBusy] = useState(false);
@@ -63,10 +66,10 @@ export default function LotDetailScreen() {
           buyerId: organisationId,
           quantity: Number(quantity),
           unit,
-          message,
+          ...(message.trim().length >= 2 ? { message: message.trim() } : {}),
         },
       });
-      setDone('Inquiry submitted. Follow producer acceptance and order checks under Exchanges.');
+      setDone('Request sent to seller. Track approval and pickup under Orders.');
       setQuantity('');
       setMessage('');
     } catch (e) {
@@ -93,28 +96,32 @@ export default function LotDetailScreen() {
 
   const isOwnOrg = !!organisationId && lot?.organisationId === organisationId;
   const canInquire = (role === 'buyer' || (role === 'producer' && !isOwnOrg)) && !!organisationId;
+  const qtyNum = Number(quantity);
+  const reqKg = Number.isFinite(qtyNum) && qtyNum > 0 ? (unit === 'tonnes' ? qtyNum * 1000 : qtyNum) : 0;
+  const estOrderInr =
+    lot && lot.pricePerKg != null && reqKg > 0 ? Math.round(reqKg * lot.pricePerKg) : null;
 
   return (
     <Shell>
       <Button
         secondary
-        label="← Back to materials"
+        label="← All scrap lots"
         onPress={() => router.push('/market')}
-        style={{ alignSelf: 'flex-start', marginBottom: 20 }}
+        style={{ alignSelf: 'flex-start', marginBottom: 16 }}
       />
 
       {!!error && <Notice error>{error}</Notice>}
-      {loading && !lot && !error && <Text style={styles.small}>Loading material details…</Text>}
+      {loading && !lot && !error && <Text style={styles.small}>Loading lot details…</Text>}
 
       {!!lot && (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 20 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 18 }}>
           <View style={[styles.card, { flex: 2, minWidth: 290 }]}>
             <View style={[styles.row, { justifyContent: 'space-between' }]}>
               <View style={[styles.row, { gap: 8 }]}>
                 <Pill label={lot.status} />
-                {lot.isIllustrative && <Pill label="Illustrative Demo" tone="warn" />}
+                {lot.isIllustrative && <Pill label="Sample" tone="warn" />}
                 {lot.requiresClassificationReview && (
-                  <Pill label="Classification Review Needed" tone="bad" />
+                  <Pill label="Specialist Check" tone="bad" />
                 )}
               </View>
               <Text style={styles.small}>
@@ -125,97 +132,107 @@ export default function LotDetailScreen() {
             <SectionHead
               eyebrow={lot.categoryLabel || lot.categorySlug}
               title={lot.material}
-              description={lot.description}
+              description={lot.condition}
             />
 
             {!!lot.reviewReason && (
               <Notice tone={lot.status === 'needs_changes' ? 'error' : 'info'}>
-                Reviewer note: {lot.reviewReason}
+                Note: {lot.reviewReason}
               </Notice>
             )}
 
-            <View style={styles.divider} />
-
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 18 }}>
-              <View style={{ minWidth: 160, flex: 1 }}>
-                <Text style={styles.label}>Available quantity</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
+              <View style={{ minWidth: 150, flex: 1 }}>
+                <Text style={styles.small}>AVAILABLE STOCK</Text>
                 <Text style={[styles.heading, { fontSize: 28 }]}>
                   {lot.availableKg.toLocaleString('en-IN')} kg
                 </Text>
                 <Text style={styles.small}>
-                  Submitted: {lot.submittedQuantity?.toLocaleString('en-IN') ?? lot.quantityKg}{' '}
-                  {lot.submittedUnit || 'kg'} ({lot.measurementBasis || 'estimated'})
+                  Min {(lot.minQuantityKg ?? 1).toLocaleString('en-IN')} kg · {lot.measurementBasis || 'measured'}
                 </Text>
               </View>
 
-              <View style={{ minWidth: 160, flex: 1 }}>
-                <Text style={styles.label}>Indicative price</Text>
-                <Text style={[styles.heading, { fontSize: 28 }]}>
-                  {lot.pricePerKg === null ? 'On inquiry' : `₹${lot.pricePerKg}/kg`}
+              <View style={{ minWidth: 150, flex: 1 }}>
+                <Text style={styles.small}>RATE</Text>
+                <Text style={[styles.heading, { fontSize: 28, color: C.accentText }]}>
+                  {lot.pricePerKg === null ? 'On request' : `₹${lot.pricePerKg}/kg`}
                 </Text>
-                <Text style={styles.small}>
-                  Min order {(lot.minQuantityKg ?? 1).toLocaleString('en-IN')} kg · Currency INR
-                </Text>
+                {lot.pricePerKg !== null && (
+                  <Text style={styles.small}>
+                    Full lot est. ₹{Math.round(lot.availableKg * lot.pricePerKg).toLocaleString('en-IN')}
+                  </Text>
+                )}
               </View>
             </View>
 
             <View style={styles.divider} />
 
-            <View style={{ gap: 8 }}>
-              <Text style={styles.label}>Origin & condition</Text>
-              <Text style={styles.body}>Origin: {lot.origin || 'Industrial line'}</Text>
-              <Text style={styles.body}>Condition: {lot.condition}</Text>
+            <View style={{ gap: 6 }}>
               <Text style={styles.body}>
-                Availability: {lot.availabilityWindow || 'Scheduled pickup'}
+                Pickup unit: {lot.siteName || `${lot.city} cluster`}
+                {lot.industrialArea ? ` (${lot.industrialArea})` : ''}
               </Text>
               <Text style={styles.body}>
-                Site: {lot.siteName || `${lot.city} cluster`}
-                {lot.industrialArea ? ` (${lot.industrialArea})` : ''}
+                Timings: {lot.availabilityWindow || 'Mon–Sat, business hours'}
               </Text>
             </View>
 
-            {!!lot.evidence?.length ? (
-              <View style={{ gap: 8, marginTop: 6 }}>
-                <Text style={styles.label}>Supporting evidence metadata (organisation / reviewer view)</Text>
-                {lot.evidence.map((ev) => (
-                  <View
-                    key={ev.id}
-                    style={{
-                      padding: 12,
-                      borderRadius: 12,
-                      backgroundColor: C.soft,
-                      borderWidth: 1,
-                      borderColor: C.line,
-                      gap: 4,
-                    }}
-                  >
-                    <View style={[styles.row, { justifyContent: 'space-between' }]}>
-                      <Text style={{ fontWeight: '700', color: C.ink }}>{ev.title}</Text>
-                      <Pill label={ev.status} />
-                    </View>
-                    <Text style={styles.small}>
-                      {ev.docType} · {ev.fileName}
-                      {ev.expiresAt ? ` · Expires ${new Date(ev.expiresAt).toLocaleDateString()}` : ''}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-            ) : (
-              <Notice>
-                {lot.evidenceCount
-                  ? `${lot.evidenceCount} supporting evidence file(s) attached. Private company files are restricted to permitted exchange steps and reviewers.`
-                  : 'No evidence files attached yet. Ask for supporting documents and a sample before confirming transport.'}
-              </Notice>
-            )}
+            <Pressable
+              onPress={() => setShowDetails((v) => !v)}
+              style={{ minHeight: 36, justifyContent: 'center' }}
+            >
+              <Text style={{ fontFamily: UI_FONT, fontSize: 12, fontWeight: '700', color: C.accentText }}>
+                {showDetails ? 'Hide notes, slips & timeline −' : 'View notes, slips & timeline +'}
+              </Text>
+            </Pressable>
 
-            {!!lot.events?.length && (
-              <View style={{ gap: 6, marginTop: 6 }}>
-                <Text style={styles.label}>Lot audit history</Text>
-                {lot.events.map((ev) => (
-                  <Text key={ev.id} style={styles.small}>
-                    • {ev.eventType.replaceAll('_', ' ')} — {ev.details}
+            {showDetails && (
+              <View style={{ gap: 12 }}>
+                <Text style={styles.small}>{lot.description}</Text>
+
+                {!!lot.evidence?.length ? (
+                  <View style={{ gap: 8 }}>
+                    <Text style={styles.label}>Attached slips & photos</Text>
+                    {lot.evidence.map((ev) => (
+                      <View
+                        key={ev.id}
+                        style={{
+                          padding: 12,
+                          borderRadius: 12,
+                          backgroundColor: C.soft,
+                          borderWidth: 1,
+                          borderColor: C.line,
+                          gap: 4,
+                        }}
+                      >
+                        <View style={[styles.row, { justifyContent: 'space-between' }]}>
+                          <Text style={{ fontWeight: '700', color: C.ink }}>{ev.title}</Text>
+                          <Pill label={ev.status} />
+                        </View>
+                        <Text style={styles.small}>
+                          {ev.docType} · {ev.fileName}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                ) : (
+                  <Text style={styles.small}>
+                    {lot.evidenceCount
+                      ? `${lot.evidenceCount} file(s) verified internally.`
+                      : 'No slips attached yet.'}
                   </Text>
-                ))}
+                )}
+
+                {!!lot.events?.length && (
+                  <View style={{ gap: 4 }}>
+                    <Text style={styles.label}>Timeline</Text>
+                    {lot.events.map((ev) => (
+                      <Text key={ev.id} style={styles.small}>
+                        • {ev.eventType.replaceAll('_', ' ')} — {ev.details}
+                      </Text>
+                    ))}
+                  </View>
+                )}
               </View>
             )}
 
@@ -231,22 +248,19 @@ export default function LotDetailScreen() {
           </View>
 
           <View style={[styles.card, { flex: 1, minWidth: 270, alignSelf: 'flex-start' }]}>
-            <Text style={{ fontSize: 20, fontWeight: '800', color: C.ink }}>Start an inquiry</Text>
+            <Text style={{ fontFamily: FONT.bold, fontSize: 22, color: C.ink }}>Book Stock</Text>
 
             {lot.status !== 'published' ? (
-              <Notice>
-                Only published lots with available quantity can receive new buyer inquiries.
-              </Notice>
+              <Notice>Only live lots with available stock can be requested.</Notice>
             ) : !canInquire ? (
               <Notice>
                 {isOwnOrg
-                  ? 'You cannot inquire on your own organisation’s lot. Switch to Buyer in the demo bar to test the buyer journey.'
-                  : 'Switch to Buyer in the demo bar to send an inquiry.'}
+                  ? 'This is your company’s lot. Switch role to Scrap Buyer (top bar) to test booking.'
+                  : 'Switch role to Scrap Buyer (top bar) to request this lot.'}
               </Notice>
             ) : activeOrganisation && activeOrganisation.status !== 'verified' ? (
               <Notice error>
-                Your active organisation ({activeOrganisation.name}) has status{' '}
-                {activeOrganisation.status}. Only verified organisations can submit inquiries.
+                {activeOrganisation.name} is {activeOrganisation.status}. Verified company status is needed to send requests.
               </Notice>
             ) : (
               <>
@@ -254,34 +268,83 @@ export default function LotDetailScreen() {
                   label="Unit"
                   options={[
                     { value: 'kg', label: 'kg' },
-                    { value: 'tonnes', label: 'tonnes' },
+                    { value: 'tonnes', label: 'Tonnes' },
                   ]}
                   value={unit}
                   onChange={setUnit}
                 />
+
+                {unit === 'kg' && (
+                  <View style={[styles.row, { gap: 8 }]}>
+                    {[
+                      { label: `Min ${(lot.minQuantityKg ?? 100)} kg`, val: String(lot.minQuantityKg ?? 100) },
+                      { label: `Half ${Math.round(lot.availableKg / 2)} kg`, val: String(Math.round(lot.availableKg / 2)) },
+                      { label: `Full ${lot.availableKg} kg`, val: String(lot.availableKg) },
+                    ].map((preset) => (
+                      <Pressable
+                        key={preset.label}
+                        onPress={() => setQuantity(preset.val)}
+                        style={{
+                          paddingHorizontal: 10,
+                          paddingVertical: 6,
+                          borderRadius: 999,
+                          backgroundColor: quantity === preset.val ? C.accentPale : C.soft,
+                          borderWidth: 1,
+                          borderColor: quantity === preset.val ? C.accent : C.line,
+                        }}
+                      >
+                        <Text
+                          style={{
+                            fontFamily: UI_FONT,
+                            fontSize: 12,
+                            fontWeight: '700',
+                            color: quantity === preset.val ? C.accentText : C.ink,
+                          }}
+                        >
+                          {preset.label}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                )}
+
                 <Input
-                  label={`Quantity requested (${unit})`}
+                  label={`Quantity needed (${unit})`}
                   value={quantity}
                   onChangeText={setQuantity}
                   keyboardType="decimal-pad"
-                  placeholder={unit === 'kg' ? 'e.g. 600' : 'e.g. 0.6'}
+                  placeholder={unit === 'kg' ? `e.g. ${lot.minQuantityKg ?? 200}` : 'e.g. 0.5'}
                 />
+
+                {estOrderInr !== null && (
+                  <View style={{ backgroundColor: C.accentPale, borderRadius: 12, padding: 12 }}>
+                    <Text style={{ fontFamily: UI_FONT, fontSize: 14, fontWeight: '700', color: C.accentText }}>
+                      Est. value: ₹{estOrderInr.toLocaleString('en-IN')}
+                    </Text>
+                  </View>
+                )}
+
                 <Input
-                  label="Message to producer"
+                  label="Pickup note (optional)"
                   value={message}
                   onChangeText={setMessage}
-                  multiline
-                  placeholder="Describe your specification check, sample request, and proposed pickup window."
+                  placeholder="e.g. Truck pickup tomorrow 11 AM"
                 />
+
                 <Button
-                  label={busy ? 'Sending…' : 'Send inquiry'}
+                  label={busy ? 'Sending…' : 'Send Booking Request'}
                   onPress={inquire}
-                  disabled={busy || !Number(quantity) || message.trim().length < 10}
+                  disabled={busy || !Number(quantity)}
                 />
               </>
             )}
 
-            {!!done && <Notice tone="ok">{done}</Notice>}
+            {!!done && (
+              <View style={{ gap: 10 }}>
+                <Notice tone="ok">{done}</Notice>
+                <Button secondary label="Open Orders →" onPress={() => router.push('/activity')} />
+              </View>
+            )}
           </View>
         </View>
       )}

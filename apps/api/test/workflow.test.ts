@@ -126,3 +126,86 @@ test('producer → review → buyer → order, with tenant access, org verificat
     await db.end();
   }
 });
+
+test('streamlined single-step submitNow, unified q search, dashboard summary, and optional inquiry/order notes', async () => {
+  const db = await createDatabase(true);
+  const app = await buildApp(db, { demo: true });
+  const call = async (actor: string, method: string, url: string, payload?: unknown) => {
+    const r = (await app.inject({
+      method,
+      url,
+      headers: { 'x-demo-actor': actor },
+      payload,
+    } as any)) as unknown as { statusCode: number; json: () => any };
+    return { code: r.statusCode, data: r.json() };
+  };
+
+  try {
+    const created = await call('producer', 'POST', '/v1/lots', {
+      organisationId: 'producer',
+      siteId: 'bhiwadi',
+      categorySlug: 'steel-offcuts',
+      material: 'MS Sheet Offcuts',
+      quantity: 2,
+      unit: 'tonnes',
+      pricePerKg: 38,
+      condition: 'Clean dry sheets',
+      submitNow: true,
+      evidence: {
+        title: 'Gate scale slip',
+        fileName: 'scale-slip.pdf',
+        mimeType: 'application/pdf',
+      },
+    });
+    assert.equal(created.code, 200);
+    assert.equal(created.data.status, 'submitted');
+    assert.equal(created.data.quantityKg, 2000);
+
+    const reviewerDash = await call('reviewer', 'GET', '/v1/dashboard');
+    assert.equal(reviewerDash.code, 200);
+    assert.ok(reviewerDash.data.reviewQueueTotal >= 1);
+
+    const pub = await call('reviewer', 'POST', `/v1/lots/${created.data.id}/review`, {
+      decision: 'published',
+      reason: 'Approved in streamlined flow test.',
+    });
+    assert.equal(pub.code, 200);
+
+    const searchQ = await call('buyer', 'GET', '/v1/lots?q=Bhiwadi');
+    assert.equal(searchQ.code, 200);
+    assert.ok(searchQ.data.items.some((x: any) => x.id === created.data.id));
+    const found = searchQ.data.items.find((x: any) => x.id === created.data.id);
+    assert.equal(found.totalValueInr, 76000);
+
+    const quickInq = await call('buyer', 'POST', `/v1/lots/${created.data.id}/inquiries`, {
+      buyerId: 'buyer',
+      quantity: 1,
+      unit: 'tonnes',
+    });
+    assert.equal(quickInq.code, 200);
+
+    const sellerDash = await call('producer', 'GET', '/v1/dashboard?organisationId=producer');
+    assert.equal(sellerDash.code, 200);
+    assert.ok(sellerDash.data.workspaceSummary.pendingInquiriesCount >= 1);
+
+    const order = await call('producer', 'POST', `/v1/inquiries/${quickInq.data.id}/accept`);
+    assert.equal(order.code, 200);
+
+    assert.equal(
+      (await call('reviewer', 'POST', `/v1/orders/${order.data.id}/events`, { event: 'checks_approved' })).code,
+      200
+    );
+    assert.equal(
+      (await call('producer', 'POST', `/v1/orders/${order.data.id}/events`, { event: 'picked_up' })).code,
+      200
+    );
+
+    const buyerOrders = await call('buyer', 'GET', '/v1/orders?organisationId=buyer');
+    assert.equal(buyerOrders.code, 200);
+    assert.equal(buyerOrders.data.items[0].estimatedValueInr, 38000);
+    assert.equal(buyerOrders.data.items[0].nextActionLabel, 'In transit to buyer');
+  } finally {
+    await app.close();
+    await db.end();
+  }
+});
