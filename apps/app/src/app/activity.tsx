@@ -417,6 +417,13 @@ h1{margin:0 0 6px}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{
                     </Text>
                   </View>
 
+                  <Text style={styles.small}>
+                    Booked: {activeBill.reservedKg.toLocaleString('en-IN')} kg · Picked up:{' '}
+                    {activeBill.pickedUpKg.toLocaleString('en-IN')} kg · Delivered:{' '}
+                    {activeBill.deliveredKg.toLocaleString('en-IN')} kg · Accepted:{' '}
+                    {activeBill.acceptedKg.toLocaleString('en-IN')} kg
+                  </Text>
+
                   {(activeBill.dispatch.vehicleRef || activeBill.dispatch.challanRef) && (
                     <Text style={styles.small}>
                       Vehicle: {activeBill.dispatch.vehicleRef || '—'} · Challan:{' '}

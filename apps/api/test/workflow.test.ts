@@ -17,6 +17,9 @@ test('producer → review → buyer → order, with tenant access, org verificat
   };
 
   try {
+    const ledgerBefore = await call('producer', 'GET', '/v1/ledger?organisationId=producer');
+    assert.equal(ledgerBefore.code, 200);
+
     const created = await call('producer', 'POST', '/v1/lots', {
       organisationId: 'producer',
       siteId: 'jaipur',
@@ -118,9 +121,9 @@ test('producer → review → buyer → order, with tenant access, org verificat
     assert.equal((await call('buyer', 'GET', '/v1/ledger?organisationId=producer')).code, 403);
     const ledger = await call('producer', 'GET', '/v1/ledger?organisationId=producer');
     assert.equal(ledger.code, 200);
-    assert.equal(ledger.data.closedExchangeKg, 600);
-    assert.equal(ledger.data.summary.allocatedKg, 800);
-    assert.equal(ledger.data.summary.acceptedKg, 600);
+    assert.equal(ledger.data.closedExchangeKg - ledgerBefore.data.closedExchangeKg, 600);
+    assert.equal(ledger.data.summary.allocatedKg - ledgerBefore.data.summary.allocatedKg, 800);
+    assert.equal(ledger.data.summary.acceptedKg - ledgerBefore.data.summary.acceptedKg, 600);
   } finally {
     await app.close();
     await db.end();
@@ -141,6 +144,9 @@ test('streamlined single-step submitNow, unified q search, dashboard summary, an
   };
 
   try {
+    const ledgerBefore = await call('producer', 'GET', '/v1/ledger?organisationId=producer');
+    assert.equal(ledgerBefore.code, 200);
+
     const created = await call('producer', 'POST', '/v1/lots', {
       organisationId: 'producer',
       siteId: 'bhiwadi',
@@ -211,6 +217,54 @@ test('streamlined single-step submitNow, unified q search, dashboard summary, an
     assert.equal(billRes.data.billableKg, 1000);
     assert.equal(billRes.data.unitPriceInr, 38);
     assert.equal(billRes.data.subtotalInr, 38000);
+  } finally {
+    await app.close();
+    await db.end();
+  }
+});
+
+test('demo seed includes at least 15 multi-role records spanning pending, active, completed, and billed states', async () => {
+  const db = await createDatabase(true);
+  const app = await buildApp(db, { demo: true });
+  const call = async (actor: string, url: string) => {
+    const r = (await app.inject({
+      method: 'GET',
+      url,
+      headers: { 'x-demo-actor': actor },
+    } as any)) as unknown as { statusCode: number; json: () => any };
+    return { code: r.statusCode, data: r.json() };
+  };
+
+  try {
+    const prodLots = await call('producer', '/v1/lots?organisationId=producer');
+    assert.equal(prodLots.code, 200);
+    assert.ok(prodLots.data.items.length >= 7);
+
+    const prodOrders = await call('producer', '/v1/orders?organisationId=producer');
+    assert.equal(prodOrders.code, 200);
+    const statuses = new Set(prodOrders.data.items.map((o: any) => o.status));
+    assert.ok(statuses.has('closed'));
+    assert.ok(statuses.has('delivered'));
+    assert.ok(statuses.has('in_transit'));
+    assert.ok(statuses.has('ready_for_pickup'));
+    assert.ok(statuses.has('pending_checks'));
+    assert.ok(statuses.has('disputed'));
+
+    const completedBill = await call('buyer', '/v1/orders/demo-order-completed/bill');
+    assert.equal(completedBill.code, 200);
+    assert.equal(completedBill.data.subtotalInr, 10400);
+    assert.equal(completedBill.data.dispatch.challanRef, 'CH-JP-104');
+
+    const epr = await call('compliance', '/v1/epr/assessments?organisationId=producer');
+    assert.equal(epr.code, 200);
+    assert.equal(epr.data.items.length, 4);
+
+    const reviewQ = await call('reviewer', '/v1/review/queue');
+    assert.equal(reviewQ.code, 200);
+    assert.ok(reviewQ.data.lots.length >= 1);
+    assert.ok(reviewQ.data.orders.length >= 1);
+    assert.ok(reviewQ.data.disputes.length >= 1);
+    assert.ok(reviewQ.data.eprAssessments.length >= 2);
   } finally {
     await app.close();
     await db.end();
