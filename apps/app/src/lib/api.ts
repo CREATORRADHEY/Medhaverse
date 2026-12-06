@@ -1,11 +1,15 @@
 import { Platform } from 'react-native';
 import type { Role } from './session';
+import { previewApi } from './preview-api';
 
 const base = process.env.EXPO_PUBLIC_API_URL || (Platform.OS === 'android' ? 'http://10.0.2.2:4000' : 'http://127.0.0.1:4000');
 export type Lot = {id:string;organisationId:string;siteId:string;material:string;description:string;quantityKg:number;availableKg:number;pricePerKg:number|null;condition:string;status:string;createdAt:string};
 export type Inquiry = {id:string;lot_id:string;buyer_id:string;quantity_kg:string|number;message:string;status:string;material:string};
 export type Order = {id:string;lot_id:string;seller_id:string;buyer_id:string;quantity_kg:string|number;status:string;material:string};
 export async function api<T>(role: Role, path: string, options?: {method?:string; body?:unknown}): Promise<T> {
+  if (process.env.EXPO_PUBLIC_DEMO_PREVIEW === 'true' && Platform.OS === 'web') {
+    return previewApi<T>(role, path, options);
+  }
   const response = await fetch(`${base}${path}`, {
     method: options?.method || 'GET',
     headers: {'content-type':'application/json','x-demo-actor':role},
