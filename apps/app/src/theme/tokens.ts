@@ -1,8 +1,8 @@
 import { Platform } from 'react-native';
 
 export const C = {
-  ink: '#222224',
-  muted: '#6E6E73',
+  ink: '#1E1F21',
+  muted: '#5E6064',
   subtle: '#8E8E93',
   ivory: '#FFFFFF',
   cream: '#F6EDE0',
@@ -11,18 +11,18 @@ export const C = {
   white: '#FFFFFF',
   soft: '#F5F4F1',
   stone: '#EFE8DC',
-  accent: '#1FB854',
-  accentBright: '#29D161',
+  accent: '#18A84B',
+  accentBright: '#24C75C',
   accentPale: '#E5F8EC',
-  accentText: '#147A37',
+  accentText: '#117434',
   orange: '#C12600',
   pale: '#FBEDE8',
-  line: 'rgba(34, 34, 36, 0.10)',
-  lineStrong: 'rgba(34, 34, 36, 0.18)',
-  darkPanel: '#1E2420',
-  darkPanelSoft: 'rgba(255, 255, 255, 0.14)',
-  darkPanelLine: 'rgba(255, 255, 255, 0.24)',
-  okText: '#147A37',
+  line: 'rgba(30, 31, 33, 0.10)',
+  lineStrong: 'rgba(30, 31, 33, 0.18)',
+  darkPanel: '#1B221D',
+  darkPanelSoft: 'rgba(255, 255, 255, 0.12)',
+  darkPanelLine: 'rgba(255, 255, 255, 0.22)',
+  okText: '#117434',
   okBg: '#E5F8EC',
   warnText: '#8A530B',
   warnBg: '#FDF3E3',
@@ -58,6 +58,11 @@ export const FONT = {
     default: 'BodoniModa_600SemiBold_Italic',
   }),
 } as const;
+
+export const UI_FONT = Platform.select({
+  web: '-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif',
+  default: undefined,
+});
 
 export type SemanticTone = 'ok' | 'warn' | 'bad' | 'neutral';
 

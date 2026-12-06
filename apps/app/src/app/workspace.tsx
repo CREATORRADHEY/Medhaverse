@@ -7,6 +7,7 @@ import {
   Button,
   C,
   EmptyState,
+  FONT,
   Input,
   Notice,
   Pill,
@@ -113,19 +114,19 @@ export default function Workspace() {
   return (
     <Shell>
       <SectionHead
-        eyebrow="ACTION CENTER"
+        eyebrow="FACTORY WORKSPACE"
         title={
           role === 'producer'
-            ? 'Materials in your care.'
+            ? 'Your factory scrap lots.'
             : role === 'operator'
-              ? 'Site operator workspace.'
+              ? 'Site floor operator workspace.'
               : role === 'buyer'
                 ? 'Buyer procurement workspace.'
                 : role === 'compliance'
-                  ? 'Compliance manager workspace.'
+                  ? 'Compliance & EPR workspace.'
                   : 'Internal reviewer workspace.'
         }
-        description="Manage site lots, check review feedback, and jump directly to ledger, exchanges, or EPR intake."
+        description="Create and submit factory scrap lots, track review notes, and jump to orders or your site stock log."
       />
 
       {role === 'reviewer' ? (
@@ -223,7 +224,7 @@ export default function Workspace() {
                   <View key={lot.id} style={styles.card}>
                     <View style={[styles.row, { justifyContent: 'space-between' }]}>
                       <View style={{ gap: 2 }}>
-                        <Text style={{ fontWeight: '800', color: C.ink, fontSize: 18 }}>
+                        <Text style={{ fontFamily: FONT.bold, color: C.ink, fontSize: 20 }}>
                           {lot.material}
                         </Text>
                         <Text style={styles.small}>

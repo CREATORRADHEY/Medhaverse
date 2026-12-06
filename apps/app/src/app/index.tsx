@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { router } from 'expo-router';
 import type { Metadata } from 'expo-router/server';
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
-import { HeroCapsule, MaterialOrbit } from '@/components/material-orbit';
+import { Pressable, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { MaterialOrbit } from '@/components/material-orbit';
 import {
   ArrowActionLink,
   Button,
@@ -13,30 +13,34 @@ import {
   Notice,
   Shell,
   TagBadge,
+  UI_FONT,
   styles,
 } from '@/components/medha';
 
 export function generateMetadata(): Metadata {
   return {
-    title: 'MedhaVerse | Surplus becomes supply',
+    title: 'MedhaVerse | Sell Factory Scrap & Buy Verified Industrial Material',
     description:
-      'A Rajasthan-first B2B exchange for usable industrial surplus. List, qualify, review, and document the handoff.',
+      'A Rajasthan B2B exchange where factory owners list surplus scrap and recyclers buy sorted material with clear weights and handoff logs.',
   };
 }
 
 export default function HomeScreen() {
   const { width } = useWindowDimensions();
-  const isCompact = width < 720;
+  const isCompact = width < 760;
 
   const [estUnit, setEstUnit] = useState<'kg' | 'tonnes'>('kg');
   const [estQty, setEstQty] = useState('1200');
-  const [eprPreviewRole, setEprPreviewRole] = useState<'review' | 'possible' | 'rule'>('review');
+  const [eprTopic, setEprTopic] = useState<'role' | 'stream' | 'review'>('role');
 
   const quickAmounts = estUnit === 'kg' ? ['200', '500', '1200', '2500'] : ['0.5', '1.2', '2.5', '5'];
+  const parsedQty = Number(estQty);
+  const estKg = Number.isFinite(parsedQty) && parsedQty > 0 ? (estUnit === 'tonnes' ? parsedQty * 1000 : parsedQty) : 0;
+  const estInr = Math.round(estKg * 12);
 
   return (
     <Shell fullBleedHero>
-      {/* BAND 1: Centered Editorial Hero (Reference Frame 16) */}
+      {/* BAND 1: Clear Value Proposition Hero */}
       <View
         style={{
           backgroundColor: C.creamSoft,
@@ -49,63 +53,36 @@ export default function HomeScreen() {
       >
         <View style={{ width: '100%', maxWidth: 1180, alignSelf: 'center', gap: 28 }}>
           <View style={{ alignItems: 'center', gap: 18 }}>
-            <TagBadge label="Rajasthan Industrial Surplus Pilot" tone="mint" />
+            <TagBadge label="Rajasthan Industrial Scrap Pilot · Demo Data" tone="mint" />
 
             <View
               accessible
               accessibilityLabel="Surplus becomes supply."
-              style={{ alignItems: 'center', gap: 6 }}
+              style={{ alignItems: 'center' }}
             >
-              <View
-                style={{
-                  flexDirection: 'row',
-                  flexWrap: 'wrap',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: isCompact ? 10 : 18,
-                }}
-              >
-                <Text
-                  style={[
-                    styles.title,
-                    isCompact && { fontSize: 40, lineHeight: 46, letterSpacing: -1.8 },
-                  ]}
-                >
-                  Surplus
-                </Text>
-                <HeroCapsule />
-                <Text
-                  style={[
-                    styles.title,
-                    isCompact && { fontSize: 40, lineHeight: 46, letterSpacing: -1.8 },
-                  ]}
-                >
-                  becomes
-                </Text>
-              </View>
               <Text
                 style={[
                   styles.title,
-                  { fontFamily: FONT.italic },
-                  isCompact && { fontSize: 40, lineHeight: 46, letterSpacing: -1.0 },
+                  { textAlign: 'center' },
+                  isCompact && { fontSize: 40, lineHeight: 46, letterSpacing: -0.8 },
                 ]}
               >
-                supply.
+                Surplus becomes{' '}
+                <Text style={{ fontFamily: FONT.italic, color: C.accentText }}>supply.</Text>
               </Text>
             </View>
 
-            <Text style={[styles.subtitle, { textAlign: 'center', maxWidth: 560 }]}>
-              A Rajasthan-first B2B exchange to list usable industrial materials, verify eligibility,
-              reserve quantities atomically, and track physical handoffs.
+            <Text style={[styles.subtitle, { textAlign: 'center', maxWidth: 600, fontSize: 16 }]}>
+              For factory owners and scrap buyers across Jaipur, Bhiwadi, and Jodhpur. List
+              offcuts from your floor, agree on price and weight, and keep a clean dispatch record.
             </Text>
 
             <View style={[styles.row, { justifyContent: 'center', gap: 18, marginTop: 4 }]}>
-              <Button label="Explore materials" onPress={() => router.push('/market')} />
-              <ArrowActionLink label="List material" onPress={() => router.push('/create')} />
+              <Button label="Browse scrap lots" onPress={() => router.push('/market')} />
+              <ArrowActionLink label="Sell factory scrap" onPress={() => router.push('/create')} />
             </View>
           </View>
 
-          {/* Bottom Hero Strip (Honest pilot cluster labels, no fake partners) */}
           <View
             style={{
               borderTopWidth: 1,
@@ -118,15 +95,11 @@ export default function HomeScreen() {
               gap: 14,
             }}
           >
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push('/profile')}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}
-            >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <View
                 style={{
-                  width: 38,
-                  height: 38,
+                  width: 36,
+                  height: 36,
                   borderRadius: 999,
                   borderWidth: 1,
                   borderColor: C.lineStrong,
@@ -135,172 +108,139 @@ export default function HomeScreen() {
                   justifyContent: 'center',
                 }}
               >
-                <Ionicons name="shield-checkmark-outline" size={16} color={C.ink} />
+                <Ionicons name="shield-checkmark-outline" size={16} color={C.accentText} />
               </View>
-              <Text style={{ fontSize: 11, fontWeight: '700', letterSpacing: 0.8, color: C.ink }}>
-                SYNTHETIC PILOT
+              <Text style={{ fontFamily: UI_FONT, fontSize: 12, fontWeight: '700', color: C.ink }}>
+                Reviewed listings · Weighed at gate
               </Text>
-            </Pressable>
+            </View>
 
-            <View style={[styles.row, { gap: 22 }]}>
-              <Text style={{ fontSize: 12, fontWeight: '800', color: C.ink, letterSpacing: 0.4 }}>
+            <View style={[styles.row, { gap: 20 }]}>
+              <Text style={{ fontFamily: UI_FONT, fontSize: 12, fontWeight: '700', color: C.ink }}>
                 Sitapura · Jaipur
               </Text>
-              <Text style={{ fontSize: 12, fontWeight: '700', color: C.muted, letterSpacing: 0.4 }}>
+              <Text style={{ fontFamily: UI_FONT, fontSize: 12, fontWeight: '600', color: C.muted }}>
                 RIICO · Bhiwadi
               </Text>
-              <Text style={{ fontSize: 12, fontWeight: '700', color: C.muted, letterSpacing: 0.4 }}>
+              <Text style={{ fontFamily: UI_FONT, fontSize: 12, fontWeight: '600', color: C.muted }}>
                 Boranada · Jodhpur
               </Text>
             </View>
 
-            <ArrowActionLink label="Trust & rules" onPress={() => router.push('/trust')} />
+            <ArrowActionLink label="Pilot rules & trust" onPress={() => router.push('/trust')} />
           </View>
         </View>
       </View>
 
-      {/* BAND 2: Centered Heading + 3 Distinct Action Cards (Reference Frames 1-2) */}
-      <View style={{ backgroundColor: C.white, paddingVertical: 54, paddingHorizontal: 20 }}>
-        <View style={{ width: '100%', maxWidth: 1180, alignSelf: 'center', gap: 30 }}>
-          <View style={{ alignItems: 'center', gap: 12 }}>
-            <TagBadge label="What We Do" tone="mint" />
+      {/* BAND 2: Two Clear Paths — Factory Owners vs. Scrap Buyers */}
+      <View style={{ backgroundColor: C.white, paddingVertical: 52, paddingHorizontal: 20 }}>
+        <View style={{ width: '100%', maxWidth: 1180, alignSelf: 'center', gap: 28 }}>
+          <View style={{ alignItems: 'center', gap: 10 }}>
+            <TagBadge label="Pick Your Side" tone="mint" />
             <Text
               style={[
                 styles.heading,
-                { textAlign: 'center', fontSize: isCompact ? 28 : 38, lineHeight: isCompact ? 34 : 44 },
+                { textAlign: 'center', fontSize: isCompact ? 28 : 38, lineHeight: isCompact ? 34 : 45 },
               ]}
             >
-              Structured Supply And{'\n'}Auditable Handoffs
+              Built For Both Sides{'\n'}Of The Factory Gate
             </Text>
-            <ArrowActionLink label="Open workspace" onPress={() => router.push('/workspace')} />
           </View>
 
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
-            {/* Card 1: List Material */}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 18 }}>
+            {/* Seller Card */}
             <View
               style={[
                 styles.card,
                 {
-                  flexBasis: 300,
-                  flexGrow: 1,
-                  minHeight: 270,
+                  flex: 1,
+                  minWidth: 290,
                   justifyContent: 'space-between',
+                  padding: 28,
                 },
               ]}
             >
               <View style={{ gap: 14 }}>
-                <View
-                  style={{
-                    width: 44,
-                    height: 44,
-                    borderRadius: 999,
-                    backgroundColor: C.soft,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <Ionicons name="add-circle-outline" size={20} color={C.ink} />
-                </View>
-                <Text style={{ fontFamily: FONT.bold, fontSize: 22, color: C.ink }}>
-                  4-Step Lot Capture
+                <TagBadge label="For Factory Owners & Plant Heads" tone="neutral" />
+                <Text style={{ fontFamily: FONT.bold, fontSize: 26, lineHeight: 32, color: C.ink }}>
+                  Turn regular scrap into steady revenue
                 </Text>
                 <Text style={styles.subtitle}>
-                  Record material category, origin, measured or estimated kg, and evidence metadata
-                  before submitting for human review.
+                  Stop guessing weights in paper registers or chasing informal brokers.
                 </Text>
+                <View style={{ gap: 10, paddingTop: 4 }}>
+                  <Text style={styles.body}>
+                    1. Post material type, condition, and kg in 4 quick steps.
+                  </Text>
+                  <Text style={styles.body}>
+                    2. Review buyer offers and lock in exact pickup quantities.
+                  </Text>
+                  <Text style={styles.body}>
+                    3. Log weighbridge slips, truck dispatch, and buyer acceptance.
+                  </Text>
+                </View>
               </View>
-              <View style={[styles.row, { justifyContent: 'space-between', marginTop: 10 }]}>
-                <Text style={styles.small}># Offline Drafts  # kg Normalised</Text>
+
+              <View
+                style={[
+                  styles.row,
+                  { justifyContent: 'space-between', borderTopWidth: 1, borderColor: C.line, paddingTop: 16 },
+                ]}
+              >
+                <Button label="List your scrap" onPress={() => router.push('/create')} />
                 <CircleArrowButton
-                  accessibilityLabel="Open 4-step material capture"
+                  accessibilityLabel="Open 4-step scrap listing"
                   onPress={() => router.push('/create')}
                 />
               </View>
             </View>
 
-            {/* Card 2: Highlighted Warm Cream Card (Reference Frame 2 middle card) */}
+            {/* Buyer Card */}
             <View
               style={[
                 styles.card,
                 {
-                  flexBasis: 300,
-                  flexGrow: 1,
-                  minHeight: 270,
+                  flex: 1,
+                  minWidth: 290,
                   justifyContent: 'space-between',
                   backgroundColor: C.creamSoft,
                   borderColor: C.creamWarm,
+                  padding: 28,
                 },
               ]}
             >
               <View style={{ gap: 14 }}>
-                <View
-                  style={{
-                    width: 44,
-                    height: 44,
-                    borderRadius: 999,
-                    backgroundColor: C.white,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <Ionicons name="search-outline" size={20} color={C.ink} />
-                </View>
-                <Text style={{ fontFamily: FONT.bold, fontSize: 22, color: C.ink }}>
-                  Discover Eligible Supply
+                <TagBadge label="For Scrap Buyers & Recyclers" tone="mint" />
+                <Text style={{ fontFamily: FONT.bold, fontSize: 26, lineHeight: 32, color: C.ink }}>
+                  Source clean, sorted factory lots
                 </Text>
                 <Text style={styles.subtitle}>
-                  Search reviewed Rajasthan lots by stream, city, condition, and quantity. Private
-                  company documents stay hidden during discovery.
+                  Know moisture, baling condition, and city before sending a truck.
                 </Text>
+                <View style={{ gap: 10, paddingTop: 4 }}>
+                  <Text style={styles.body}>
+                    1. Filter lots by material, city, dry/sorted condition, and minimum kg.
+                  </Text>
+                  <Text style={styles.body}>
+                    2. Send a quantity inquiry directly to verified industrial units.
+                  </Text>
+                  <Text style={styles.body}>
+                    3. Inspect delivered weight and accept or flag any weight mismatch.
+                  </Text>
+                </View>
               </View>
-              <View style={[styles.row, { justifyContent: 'space-between', marginTop: 10 }]}>
-                <Text style={styles.small}># Match Reasons  # Atomic Reserve</Text>
+
+              <View
+                style={[
+                  styles.row,
+                  { justifyContent: 'space-between', borderTopWidth: 1, borderColor: C.line, paddingTop: 16 },
+                ]}
+              >
+                <Button label="Browse scrap lots" onPress={() => router.push('/market')} />
                 <CircleArrowButton
                   active
-                  accessibilityLabel="Explore materials"
+                  accessibilityLabel="Browse available scrap lots"
                   onPress={() => router.push('/market')}
-                />
-              </View>
-            </View>
-
-            {/* Card 3: Site Ledger */}
-            <View
-              style={[
-                styles.card,
-                {
-                  flexBasis: 300,
-                  flexGrow: 1,
-                  minHeight: 270,
-                  justifyContent: 'space-between',
-                },
-              ]}
-            >
-              <View style={{ gap: 14 }}>
-                <View
-                  style={{
-                    width: 44,
-                    height: 44,
-                    borderRadius: 999,
-                    backgroundColor: C.soft,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <Ionicons name="document-text-outline" size={20} color={C.ink} />
-                </View>
-                <Text style={{ fontFamily: FONT.bold, fontSize: 22, color: C.ink }}>
-                  Site Material Ledger
-                </Text>
-                <Text style={styles.subtitle}>
-                  Track generation, allocation, pickup weight, delivery, and evidence-backed
-                  confirmation without double-counting reposts.
-                </Text>
-              </View>
-              <View style={[styles.row, { justifyContent: 'space-between', marginTop: 10 }]}>
-                <Text style={styles.small}># Site Scoped  # Append Only</Text>
-                <CircleArrowButton
-                  accessibilityLabel="Open site material ledger"
-                  onPress={() => router.push('/ledger')}
                 />
               </View>
             </View>
@@ -308,38 +248,38 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      {/* BAND 3: Curved Transition & Synthetic Lot Spotlight (Reference Frames 3-5) */}
-      <View style={{ backgroundColor: C.white, paddingTop: 24 }}>
-        <View style={{ alignItems: 'center', paddingHorizontal: 20, paddingBottom: 42, gap: 14 }}>
-          <TagBadge label="Illustrative Pilot Lot" tone="neutral" />
+      {/* BAND 3: Curved Arch & Sample Lot Spotlight */}
+      <View style={{ backgroundColor: C.white, paddingTop: 16 }}>
+        <View style={{ alignItems: 'center', paddingHorizontal: 20, paddingBottom: 38, gap: 12 }}>
+          <TagBadge label="Sample Listing · Illustrative Demo Data" tone="neutral" />
           <Text
             style={[
               styles.heading,
               { textAlign: 'center', fontSize: isCompact ? 26 : 34, lineHeight: isCompact ? 32 : 40 },
             ]}
           >
-            Clean Corrugated{'\n'}Cardboard Offcuts
+            Clean Corrugated Cardboard Offcuts
           </Text>
           <Text
             style={{
               fontFamily: FONT.extrabold,
-              fontSize: isCompact ? 56 : 84,
-              lineHeight: isCompact ? 64 : 94,
-              letterSpacing: -1.5,
-              color: C.accentBright,
+              fontSize: isCompact ? 46 : 72,
+              lineHeight: isCompact ? 54 : 82,
+              letterSpacing: -1.2,
+              color: C.accent,
+              textAlign: 'center',
             }}
           >
-            1,200 kg
+            1,200 kg · ₹12/kg
           </Text>
-          <Text style={[styles.body, { fontWeight: '700', textAlign: 'center' }]}>
-            Indicative ₹12/kg · Sitapura Unit, Jaipur · Synthetic Demo Data
+          <Text style={[styles.body, { fontWeight: '600', textAlign: 'center' }]}>
+            Sitapura Industrial Area, Jaipur · Dry, sorted, strapped bales · Min order 200 kg
           </Text>
         </View>
 
-        {/* Curved Cream Wave Transition */}
         <View
           style={{
-            height: 46,
+            height: 44,
             backgroundColor: C.cream,
             borderTopLeftRadius: 600,
             borderTopRightRadius: 600,
@@ -347,12 +287,12 @@ export default function HomeScreen() {
         />
       </View>
 
-      {/* BAND 4: Centered Floating White Card on Warm Cream (Reference Frame 6) */}
-      <View style={{ backgroundColor: C.cream, paddingVertical: 40, paddingHorizontal: 20 }}>
+      {/* BAND 4: Floating Offer Estimator on Warm Cream */}
+      <View style={{ backgroundColor: C.cream, paddingVertical: 38, paddingHorizontal: 20 }}>
         <View
           style={{
             width: '100%',
-            maxWidth: 480,
+            maxWidth: 500,
             alignSelf: 'center',
             backgroundColor: C.white,
             borderRadius: 28,
@@ -367,11 +307,10 @@ export default function HomeScreen() {
             elevation: 6,
           }}
         >
-          <Text style={{ fontSize: 18, fontWeight: '800', color: C.ink, textAlign: 'center' }}>
-            Quick inquiry estimator
+          <Text style={{ fontFamily: FONT.bold, fontSize: 22, color: C.ink, textAlign: 'center' }}>
+            Estimate an order on this sample lot
           </Text>
 
-          {/* Segmented Unit Switch */}
           <View
             style={{
               flexDirection: 'row',
@@ -387,6 +326,7 @@ export default function HomeScreen() {
             >
               <Text
                 style={{
+                  fontFamily: UI_FONT,
                   fontSize: 12,
                   fontWeight: estUnit === 'kg' ? '800' : '500',
                   color: estUnit === 'kg' ? C.ink : C.muted,
@@ -419,6 +359,7 @@ export default function HomeScreen() {
             >
               <Text
                 style={{
+                  fontFamily: UI_FONT,
                   fontSize: 12,
                   fontWeight: estUnit === 'tonnes' ? '800' : '500',
                   color: estUnit === 'tonnes' ? C.ink : C.muted,
@@ -429,7 +370,6 @@ export default function HomeScreen() {
             </Pressable>
           </View>
 
-          {/* Quantity Pill Input */}
           <View
             style={{
               flexDirection: 'row',
@@ -446,7 +386,7 @@ export default function HomeScreen() {
               value={estQty}
               onChangeText={setEstQty}
               keyboardType="decimal-pad"
-              style={{ flex: 1, fontSize: 16, fontWeight: '700', color: C.ink }}
+              style={{ flex: 1, fontFamily: UI_FONT, fontSize: 16, fontWeight: '700', color: C.ink }}
             />
             <View
               style={{
@@ -458,13 +398,12 @@ export default function HomeScreen() {
                 borderColor: C.line,
               }}
             >
-              <Text style={{ fontSize: 11, fontWeight: '800', color: C.ink }}>
+              <Text style={{ fontFamily: UI_FONT, fontSize: 11, fontWeight: '800', color: C.ink }}>
                 {estUnit.toUpperCase()}
               </Text>
             </View>
           </View>
 
-          {/* Quick Select Pill Chips */}
           <View style={[styles.row, { justifyContent: 'space-between', gap: 8 }]}>
             {quickAmounts.map((val) => {
               const selected = estQty === val;
@@ -487,6 +426,7 @@ export default function HomeScreen() {
                 >
                   <Text
                     style={{
+                      fontFamily: UI_FONT,
                       fontSize: 12,
                       fontWeight: '700',
                       color: selected ? C.accentText : C.ink,
@@ -502,40 +442,37 @@ export default function HomeScreen() {
           <View
             style={{
               backgroundColor: C.soft,
-              borderRadius: 999,
-              paddingHorizontal: 18,
-              paddingVertical: 13,
+              borderRadius: 16,
+              paddingHorizontal: 16,
+              paddingVertical: 12,
+              gap: 3,
             }}
           >
+            <Text style={{ fontFamily: UI_FONT, fontSize: 14, fontWeight: '700', color: C.ink }}>
+              Indicative value: ₹{estInr.toLocaleString('en-IN')} ({estKg.toLocaleString('en-IN')} kg × ₹12/kg)
+            </Text>
             <Text style={styles.small}>
-              Illustrative rate: ₹12/kg · Corrugated cardboard (Jaipur)
+              Illustrative estimate only · Excludes transport, GST, and gate weighbridge check
             </Text>
           </View>
 
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <Button
-              label="View lot"
+              label="Open sample lot"
               onPress={() => router.push({ pathname: '/lot', params: { id: 'sample-lot' } })}
               style={{ flex: 1 }}
             />
             <Button
               tint
-              label="List similar"
-              onPress={() => router.push('/create')}
+              label="Browse all"
+              onPress={() => router.push('/market')}
               style={{ flex: 1 }}
             />
           </View>
         </View>
-
-        <View style={{ alignItems: 'center', marginTop: 22 }}>
-          <ArrowActionLink
-            label="Documentation gate rules"
-            onPress={() => router.push('/trust')}
-          />
-        </View>
       </View>
 
-      {/* BAND 5: Featured Pilot Stream Cards with Progress Meter (Reference Frame 8) */}
+      {/* BAND 5: Full-Width 3-Column Operational Tools */}
       <View
         style={{
           backgroundColor: C.creamSoft,
@@ -553,22 +490,19 @@ export default function HomeScreen() {
                 { textAlign: 'center', fontSize: isCompact ? 26 : 36, lineHeight: isCompact ? 32 : 42 },
               ]}
             >
-              Active Material Lots &{'\n'}Exchange Pipelines
+              Everything Needed To Run{'\n'}One Clean Exchange
             </Text>
-            <ArrowActionLink label="See all materials" onPress={() => router.push('/market')} />
+            <ArrowActionLink label="See live lots" onPress={() => router.push('/market')} />
           </View>
 
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ gap: 16, paddingVertical: 4 }}
-          >
-            {/* Card 1: Featured Jaipur Sample Lot (Frame 8 style with progress bar) */}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
+            {/* Card 1: Featured Lot */}
             <View
               style={{
-                width: isCompact ? 290 : 350,
+                flex: 1,
+                minWidth: 280,
                 backgroundColor: C.white,
-                borderRadius: 26,
+                borderRadius: 24,
                 borderWidth: 1,
                 borderColor: C.line,
                 overflow: 'hidden',
@@ -576,60 +510,51 @@ export default function HomeScreen() {
             >
               <View
                 style={{
-                  height: 150,
-                  backgroundColor: '#252B26',
+                  height: 132,
+                  backgroundColor: '#222823',
                   padding: 18,
                   justifyContent: 'space-between',
                 }}
               >
-                <TagBadge label="Illustrative Demo Lot" tone="cream" />
+                <TagBadge label="Sample Lot · Jaipur" tone="cream" />
                 <View style={[styles.row, { justifyContent: 'space-between' }]}>
                   <Button
-                    label="Inspect lot"
+                    label="View lot"
                     onPress={() => router.push({ pathname: '/lot', params: { id: 'sample-lot' } })}
                     style={{ minHeight: 40, paddingHorizontal: 16 }}
                   />
                   <CircleArrowButton
-                    accessibilityLabel="Open corrugated cardboard lot"
+                    accessibilityLabel="Open corrugated cardboard sample lot"
                     onPress={() => router.push({ pathname: '/lot', params: { id: 'sample-lot' } })}
                   />
                 </View>
               </View>
               <View style={{ padding: 20, gap: 10 }}>
-                <Text style={{ fontSize: 17, fontWeight: '800', color: C.ink }}>
-                  Corrugated cardboard, Jaipur
+                <Text style={{ fontFamily: FONT.bold, fontSize: 20, color: C.ink }}>
+                  Corrugated Cardboard
                 </Text>
-                <Text style={styles.small}>Dry, sorted, strapped bales · ₹12/kg indicative</Text>
-                <View
-                  style={{
-                    height: 6,
-                    borderRadius: 99,
-                    backgroundColor: C.soft,
-                    overflow: 'hidden',
-                  }}
-                >
-                  <View
-                    style={{
-                      width: '100%',
-                      height: '100%',
-                      backgroundColor: C.accentBright,
-                      borderRadius: 99,
-                    }}
-                  />
+                <Text style={styles.small}>
+                  Dry, strapped bales · ₹12/kg indicative · Sitapura Unit
+                </Text>
+                <View style={{ height: 6, borderRadius: 99, backgroundColor: C.soft, overflow: 'hidden' }}>
+                  <View style={{ width: '100%', height: '100%', backgroundColor: C.accentBright }} />
                 </View>
                 <View style={[styles.row, { justifyContent: 'space-between' }]}>
-                  <Text style={{ fontSize: 13, fontWeight: '700', color: C.ink }}>1,200 kg</Text>
-                  <Text style={styles.small}>100% available</Text>
+                  <Text style={{ fontFamily: UI_FONT, fontSize: 13, fontWeight: '700', color: C.ink }}>
+                    1,200 kg available
+                  </Text>
+                  <Text style={styles.small}>Min 200 kg</Text>
                 </View>
               </View>
             </View>
 
-            {/* Card 2: Exchanges & Handoffs */}
+            {/* Card 2: Orders & Pickups */}
             <View
               style={{
-                width: isCompact ? 290 : 350,
+                flex: 1,
+                minWidth: 280,
                 backgroundColor: C.white,
-                borderRadius: 26,
+                borderRadius: 24,
                 borderWidth: 1,
                 borderColor: C.line,
                 overflow: 'hidden',
@@ -637,64 +562,50 @@ export default function HomeScreen() {
             >
               <View
                 style={{
-                  height: 150,
+                  height: 132,
                   backgroundColor: C.creamWarm,
                   padding: 18,
                   justifyContent: 'space-between',
                 }}
               >
-                <TagBadge label="Exchange Pipeline" tone="mint" />
+                <TagBadge label="Orders & Gate Checks" tone="mint" />
                 <View style={[styles.row, { justifyContent: 'space-between' }]}>
                   <Button
                     secondary
-                    label="Open exchanges"
+                    label="Open orders"
                     onPress={() => router.push('/activity')}
                     style={{ minHeight: 40, paddingHorizontal: 16 }}
                   />
                   <CircleArrowButton
                     active
-                    accessibilityLabel="Open exchanges and orders"
+                    accessibilityLabel="Open orders and pickups"
                     onPress={() => router.push('/activity')}
                   />
                 </View>
               </View>
               <View style={{ padding: 20, gap: 10 }}>
-                <Text style={{ fontSize: 17, fontWeight: '800', color: C.ink }}>
-                  Inquiries, Pickups & Disputes
+                <Text style={{ fontFamily: FONT.bold, fontSize: 20, color: C.ink }}>
+                  Pickups, Challans & Disputes
                 </Text>
                 <Text style={styles.small}>
-                  Atomic reservation, illustrative demo checks, partial pickup & weight disputes
+                  Accept buyer inquiries, log partial truck weights, and confirm final delivery.
                 </Text>
-                <View
-                  style={{
-                    height: 6,
-                    borderRadius: 99,
-                    backgroundColor: C.soft,
-                    overflow: 'hidden',
-                  }}
-                >
-                  <View
-                    style={{
-                      width: '65%',
-                      height: '100%',
-                      backgroundColor: C.ink,
-                      borderRadius: 99,
-                    }}
-                  />
-                </View>
-                <View style={[styles.row, { justifyContent: 'space-between' }]}>
-                  <Text style={{ fontSize: 13, fontWeight: '700', color: C.ink }}>Server-guarded</Text>
-                  <Text style={styles.small}>Idempotent</Text>
+                <View style={[styles.row, { justifyContent: 'space-between', marginTop: 6 }]}>
+                  <Text style={{ fontFamily: UI_FONT, fontSize: 13, fontWeight: '700', color: C.ink }}>
+                    No double-booking
+                  </Text>
+                  <Text style={styles.small}>Full order timeline</Text>
                 </View>
               </View>
             </View>
 
-            {/* Card 3: Reviewer Queue */}
+            {/* Card 3: Site Stock Log */}
             <View
               style={{
-                width: isCompact ? 290 : 350,
+                flex: 1,
+                minWidth: 280,
                 backgroundColor: C.white,
-                borderRadius: 26,
+                borderRadius: 24,
                 borderWidth: 1,
                 borderColor: C.line,
                 overflow: 'hidden',
@@ -702,74 +613,59 @@ export default function HomeScreen() {
             >
               <View
                 style={{
-                  height: 150,
+                  height: 132,
                   backgroundColor: C.soft,
                   padding: 18,
                   justifyContent: 'space-between',
                 }}
               >
-                <TagBadge label="Internal Queue" tone="neutral" />
+                <TagBadge label="Factory Stock Log" tone="neutral" />
                 <View style={[styles.row, { justifyContent: 'space-between' }]}>
                   <Button
                     secondary
-                    label="Review queue"
-                    onPress={() => router.push('/review')}
+                    label="Open stock log"
+                    onPress={() => router.push('/ledger')}
                     style={{ minHeight: 40, paddingHorizontal: 16 }}
                   />
                   <CircleArrowButton
-                    accessibilityLabel="Open internal review queue"
-                    onPress={() => router.push('/review')}
+                    accessibilityLabel="Open factory stock log"
+                    onPress={() => router.push('/ledger')}
                   />
                 </View>
               </View>
               <View style={{ padding: 20, gap: 10 }}>
-                <Text style={{ fontSize: 17, fontWeight: '800', color: C.ink }}>
-                  Classification & Gate Review
+                <Text style={{ fontFamily: FONT.bold, fontSize: 20, color: C.ink }}>
+                  Site-Wise Material History
                 </Text>
                 <Text style={styles.small}>
-                  Separate trust boundary requiring actor, UTC timestamp, and written reason
+                  Separate scrap generated, dispatched, and buyer-accepted for every factory unit.
                 </Text>
-                <View
-                  style={{
-                    height: 6,
-                    borderRadius: 99,
-                    backgroundColor: C.soft,
-                    overflow: 'hidden',
-                  }}
-                >
-                  <View
-                    style={{
-                      width: '80%',
-                      height: '100%',
-                      backgroundColor: C.accent,
-                      borderRadius: 99,
-                    }}
-                  />
-                </View>
-                <View style={[styles.row, { justifyContent: 'space-between' }]}>
-                  <Text style={{ fontSize: 13, fontWeight: '700', color: C.ink }}>Human-in-loop</Text>
-                  <Text style={styles.small}>Fail-closed</Text>
+                <View style={[styles.row, { justifyContent: 'space-between', marginTop: 6 }]}>
+                  <Text style={{ fontFamily: UI_FONT, fontSize: 13, fontWeight: '700', color: C.ink }}>
+                    Site-scoped
+                  </Text>
+                  <Text style={styles.small}>Clear weight basis</Text>
                 </View>
               </View>
             </View>
-          </ScrollView>
+          </View>
         </View>
       </View>
 
-      {/* BAND 6: Dark Atmospheric Frosted-Glass EPR Intake Panel (Reference Frame 10) */}
-      <View style={{ backgroundColor: C.white, paddingVertical: 46, paddingHorizontal: 20 }}>
+      {/* BAND 6: Plain-English EPR Intake Strip */}
+      <View style={{ backgroundColor: C.white, paddingVertical: 44, paddingHorizontal: 20 }}>
         <View
           style={{
             width: '100%',
             maxWidth: 1180,
             alignSelf: 'center',
             backgroundColor: C.darkPanel,
-            borderRadius: 30,
-            padding: isCompact ? 22 : 38,
-            gap: 28,
+            borderRadius: 28,
+            padding: isCompact ? 22 : 36,
+            gap: 24,
           }}
         >
-          <View style={{ alignItems: 'center', gap: 12 }}>
+          <View style={{ alignItems: 'center', gap: 10 }}>
             <View
               style={{
                 backgroundColor: C.darkPanelSoft,
@@ -778,8 +674,8 @@ export default function HomeScreen() {
                 paddingVertical: 6,
               }}
             >
-              <Text style={{ fontSize: 11, fontWeight: '700', color: C.white }}>
-                Separate EPR Workspace
+              <Text style={{ fontFamily: UI_FONT, fontSize: 12, fontWeight: '700', color: C.white }}>
+                Separate Compliance Workspace
               </Text>
             </View>
             <Text
@@ -789,11 +685,11 @@ export default function HomeScreen() {
                   color: C.white,
                   textAlign: 'center',
                   fontSize: isCompact ? 26 : 36,
-                  lineHeight: isCompact ? 32 : 42,
+                  lineHeight: isCompact ? 32 : 43,
                 },
               ]}
             >
-              We Keep Regulatory Intake{'\n'}Bounded And Review-Led
+              Not Sure Whether EPR Rules{'\n'}Apply To Your Factory?
             </Text>
           </View>
 
@@ -801,50 +697,12 @@ export default function HomeScreen() {
             style={{
               flexDirection: 'row',
               flexWrap: 'wrap',
-              gap: 26,
+              gap: 24,
               alignItems: 'center',
               justifyContent: 'space-between',
             }}
           >
-            <View style={{ flex: 1, minWidth: 270, maxWidth: 440, gap: 14 }}>
-              <Text style={{ fontSize: 15, fontWeight: '700', color: C.white }}>
-                Applicability intake structure
-              </Text>
-
-              <View
-                style={{
-                  backgroundColor: C.darkPanelSoft,
-                  borderWidth: 1,
-                  borderColor: C.darkPanelLine,
-                  borderRadius: 999,
-                  paddingHorizontal: 18,
-                  paddingVertical: 13,
-                }}
-              >
-                <Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.72)' }}>
-                  Legal entity role
-                </Text>
-                <Text style={{ fontSize: 15, fontWeight: '700', color: C.white }}>
-                  Brand Owner / Converter / Importer
-                </Text>
-              </View>
-
-              <View
-                style={{
-                  backgroundColor: C.darkPanelSoft,
-                  borderWidth: 1,
-                  borderColor: C.darkPanelLine,
-                  borderRadius: 999,
-                  paddingHorizontal: 18,
-                  paddingVertical: 13,
-                }}
-              >
-                <Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.72)' }}>
-                  Reporting period
-                </Text>
-                <Text style={{ fontSize: 15, fontWeight: '700', color: C.white }}>FY 2026-27</Text>
-              </View>
-
+            <View style={{ flex: 1, minWidth: 270, maxWidth: 460, gap: 12 }}>
               <View
                 style={{
                   flexDirection: 'row',
@@ -858,17 +716,17 @@ export default function HomeScreen() {
               >
                 {(
                   [
-                    ['review', 'Needs Review'],
-                    ['possible', 'Possibly'],
-                    ['rule', 'Rule Source'],
+                    ['role', 'Company Role'],
+                    ['stream', 'Material Type'],
+                    ['review', 'Specialist Check'],
                   ] as const
                 ).map(([key, label]) => {
-                  const active = eprPreviewRole === key;
+                  const active = eprTopic === key;
                   return (
                     <Pressable
                       key={key}
                       accessibilityRole="button"
-                      onPress={() => setEprPreviewRole(key)}
+                      onPress={() => setEprTopic(key)}
                       style={{
                         flex: 1,
                         minHeight: 38,
@@ -878,7 +736,14 @@ export default function HomeScreen() {
                         backgroundColor: active ? 'rgba(255,255,255,0.22)' : 'transparent',
                       }}
                     >
-                      <Text style={{ fontSize: 12, fontWeight: '700', color: C.white }}>
+                      <Text
+                        style={{
+                          fontFamily: UI_FONT,
+                          fontSize: 12,
+                          fontWeight: '700',
+                          color: C.white,
+                        }}
+                      >
                         {label}
                       </Text>
                     </Pressable>
@@ -886,48 +751,48 @@ export default function HomeScreen() {
                 })}
               </View>
 
-              <View style={[styles.row, { gap: 14, marginTop: 4 }]}>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => router.push('/epr')}
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.push('/epr')}
+                style={{
+                  backgroundColor: C.white,
+                  borderRadius: 999,
+                  minHeight: 46,
+                  paddingHorizontal: 22,
+                  alignSelf: 'flex-start',
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                }}
+              >
+                <Text
                   style={{
-                    backgroundColor: C.white,
-                    borderRadius: 999,
-                    minHeight: 46,
-                    paddingHorizontal: 22,
-                    justifyContent: 'center',
-                    alignItems: 'center',
+                    fontFamily: UI_FONT,
+                    fontSize: 12,
+                    fontWeight: '800',
+                    color: C.ink,
+                    letterSpacing: 0.7,
                   }}
                 >
-                  <Text style={{ fontSize: 12, fontWeight: '800', color: C.ink, letterSpacing: 0.7 }}>
-                    OPEN EPR INTAKE
-                  </Text>
-                </Pressable>
-                <Text style={{ fontSize: 12, color: 'rgba(255,255,255,0.78)', flex: 1 }}>
-                  No automated certificates or scrap-weight calculations.
+                  OPEN EPR INTAKE
                 </Text>
-              </View>
+              </Pressable>
             </View>
 
-            <View style={{ flex: 1, minWidth: 260, gap: 12 }}>
-              <Text style={{ fontSize: 15, lineHeight: 23, color: 'rgba(255,255,255,0.86)' }}>
-                {eprPreviewRole === 'review'
-                  ? 'Every new intake defaults to needs_expert_review or possibly_applicable until reviewed by a qualified specialist.'
-                  : eprPreviewRole === 'possible'
-                    ? 'Applicability depends on entity role, material category, thresholds, and period — never on scrap weight alone.'
-                    : 'Confirmed applicability can only be recorded alongside an explicit statutory rule source, reviewer identity, and review date.'}
-              </Text>
-              <Text style={{ fontSize: 13, lineHeight: 20, color: 'rgba(255,255,255,0.68)' }}>
-                Official filings and EPR certificates remain strictly within the applicable
-                government portal.
+            <View style={{ flex: 1, minWidth: 260, gap: 10 }}>
+              <Text style={{ fontFamily: UI_FONT, fontSize: 15, lineHeight: 23, color: 'rgba(255,255,255,0.88)' }}>
+                {eprTopic === 'role'
+                  ? 'EPR obligations depend on whether your company is a Brand Owner, Producer, Importer, or Packaging Converter — not simply how much factory scrap you generate.'
+                  : eprTopic === 'stream'
+                    ? 'Record the exact packaging or material stream and financial year (for example FY 2026-27) along with any portal registration reference.'
+                    : 'Selling scrap on MedhaVerse never issues EPR certificates. Every intake is held for qualified human review and confirmed only against a cited statutory rule.'}
               </Text>
             </View>
           </View>
         </View>
       </View>
 
-      {/* BAND 7: Circular Orbit CTA Band (Reference Frame 14) */}
-      <View style={{ backgroundColor: C.white, paddingVertical: 44, paddingHorizontal: 20 }}>
+      {/* BAND 7: Try the 3-Role Pilot */}
+      <View style={{ backgroundColor: C.white, paddingVertical: 42, paddingHorizontal: 20 }}>
         <View
           style={{
             width: '100%',
@@ -940,34 +805,35 @@ export default function HomeScreen() {
           }}
         >
           <View style={{ flex: 1, minWidth: 280, gap: 16, alignItems: 'flex-start' }}>
-            <TagBadge label="Take Action" tone="mint" />
+            <TagBadge label="Try The Pilot Flow" tone="mint" />
             <Text
               style={[
                 styles.heading,
-                { fontSize: isCompact ? 30 : 40, lineHeight: isCompact ? 36 : 46 },
+                { fontSize: isCompact ? 30 : 40, lineHeight: isCompact ? 36 : 47 },
               ]}
             >
-              Join The Rajasthan{'\n'}Surplus Exchange Pilot
+              Walk Through A Complete{'\n'}Factory-To-Buyer Trade
             </Text>
             <Text style={styles.subtitle}>
-              Test the complete Producer, Site Operator, Buyer, Compliance, and Reviewer flows
-              locally with transparent state guards and synthetic demo data.
+              Use the top Pilot Role bar to switch between Factory Owner, Scrap Buyer, and Reviewer
+              — list a lot, approve it, place an order, record pickup, and confirm delivery.
             </Text>
             <View style={[styles.row, { gap: 16, marginTop: 4 }]}>
-              <Button label="List material" onPress={() => router.push('/create')} />
-              <ArrowActionLink label="Explore lots" onPress={() => router.push('/market')} />
+              <Button label="List scrap now" onPress={() => router.push('/create')} />
+              <ArrowActionLink label="Switch pilot role" onPress={() => router.push('/profile')} />
             </View>
           </View>
 
-          <View style={{ flex: 1, minWidth: 280, maxWidth: 420, alignSelf: 'center' }}>
+          <View style={{ flex: 1, minWidth: 280, maxWidth: 390, alignSelf: 'center' }}>
             <MaterialOrbit />
           </View>
         </View>
 
-        <View style={{ width: '100%', maxWidth: 1180, alignSelf: 'center', marginTop: 28 }}>
+        <View style={{ width: '100%', maxWidth: 1180, alignSelf: 'center', marginTop: 26 }}>
           <Notice>
-            Synthetic pilot environment: all demo listings, entities, and checks reset on API
-            restart and do not represent a live authorised marketplace.
+            Pilot environment notice: sample listings, companies, and checks shown in demo mode are
+            synthetic and reset on API restart. Live production trades require verified sign-in,
+            document verification, and specialist review.
           </Notice>
         </View>
       </View>

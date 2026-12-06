@@ -14,9 +14,9 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSession, type Role } from '@/lib/session';
-import { C, FONT, statusTone, TONE_COLORS } from '@/theme/tokens';
+import { C, FONT, statusTone, TONE_COLORS, UI_FONT } from '@/theme/tokens';
 
-export { C, FONT };
+export { C, FONT, UI_FONT };
 
 export const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: C.ivory },
@@ -29,33 +29,34 @@ export const styles = StyleSheet.create({
   },
   eyebrow: {
     color: C.accentText,
-    fontFamily: FONT.bold,
+    fontFamily: UI_FONT,
     fontSize: 11,
+    fontWeight: '700',
     letterSpacing: 1.0,
     textTransform: 'uppercase',
   },
   title: {
     fontFamily: FONT.extrabold,
-    fontSize: 58,
-    lineHeight: 64,
-    letterSpacing: -1.4,
+    fontSize: 56,
+    lineHeight: 62,
+    letterSpacing: -1.1,
     color: C.ink,
   },
   heading: {
     fontFamily: FONT.bold,
     fontSize: 34,
     lineHeight: 41,
-    letterSpacing: -0.7,
+    letterSpacing: -0.6,
     color: C.ink,
   },
-  subtitle: { fontFamily: FONT.regular, fontSize: 16, lineHeight: 24, color: C.muted },
-  body: { fontFamily: FONT.regular, fontSize: 15, lineHeight: 23, color: C.ink },
-  small: { fontFamily: FONT.medium, fontSize: 13, lineHeight: 19, color: C.muted },
+  subtitle: { fontFamily: UI_FONT, fontSize: 15, lineHeight: 23, color: C.muted },
+  body: { fontFamily: UI_FONT, fontSize: 15, lineHeight: 23, color: C.ink },
+  small: { fontFamily: UI_FONT, fontSize: 13, lineHeight: 19, color: C.muted },
   card: {
     backgroundColor: C.white,
     borderColor: C.line,
     borderWidth: 1,
-    borderRadius: 26,
+    borderRadius: 24,
     padding: 24,
     gap: 12,
   },
@@ -64,30 +65,28 @@ export const styles = StyleSheet.create({
     backgroundColor: C.soft,
     borderWidth: 1,
     borderColor: C.line,
-    borderRadius: 999,
-    paddingHorizontal: 18,
+    borderRadius: 14,
+    paddingHorizontal: 16,
     paddingVertical: 11,
     color: C.ink,
-    fontFamily: FONT.medium,
+    fontFamily: UI_FONT,
     fontSize: 15,
   },
-  label: { fontFamily: FONT.bold, fontSize: 13, color: C.ink, marginBottom: 6 },
+  label: {
+    fontFamily: UI_FONT,
+    fontSize: 13,
+    fontWeight: '700',
+    color: C.ink,
+    marginBottom: 6,
+  },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, alignItems: 'center' },
   divider: { height: 1, backgroundColor: C.line, marginVertical: 10 },
 });
 
-/** Geometric MedhaVerse emblem inspired by the clean 4-node mark in the reference navbar & footer. */
-export function BrandMark({ size = 28 }: { size?: number }) {
+export function BrandMark({ size = 26 }: { size?: number }) {
   const unit = size / 28;
   return (
-    <View
-      style={{
-        width: size,
-        height: size,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
       <View
         style={{
           width: 14 * unit,
@@ -146,11 +145,7 @@ export function TagBadge({
           ? C.badBg
           : C.soft;
   const text =
-    tone === 'mint'
-      ? C.accentText
-      : tone === 'bad'
-        ? C.badText
-        : C.ink;
+    tone === 'mint' ? C.accentText : tone === 'bad' ? C.badText : C.ink;
   return (
     <View
       style={{
@@ -161,7 +156,9 @@ export function TagBadge({
         alignSelf: 'flex-start',
       }}
     >
-      <Text style={{ fontFamily: FONT.bold, fontSize: 11, color: text }}>{label}</Text>
+      <Text style={{ fontFamily: UI_FONT, fontSize: 12, fontWeight: '700', color: text }}>
+        {label}
+      </Text>
     </View>
   );
 }
@@ -235,9 +232,10 @@ export function ArrowActionLink({
     >
       <Text
         style={{
-          fontFamily: FONT.bold,
-          fontSize: 11,
-          letterSpacing: 0.9,
+          fontFamily: UI_FONT,
+          fontSize: 12,
+          fontWeight: '700',
+          letterSpacing: 0.7,
           color: C.ink,
           textTransform: 'uppercase',
         }}
@@ -251,7 +249,7 @@ export function ArrowActionLink({
           borderRadius: 999,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: active ? C.accentBright : 'transparent',
+          backgroundColor: active ? C.accentBright : C.white,
           borderWidth: active ? 0 : 1,
           borderColor: C.lineStrong,
         }}
@@ -305,8 +303,9 @@ export function Button({
     >
       <Text
         style={{
-          fontFamily: FONT.bold,
+          fontFamily: UI_FONT,
           color: textColor,
+          fontWeight: '700',
           fontSize: 12,
           letterSpacing: 0.7,
           textTransform: 'uppercase',
@@ -351,7 +350,7 @@ export function Input({
           multiline && {
             minHeight: 102,
             height: 112,
-            borderRadius: 20,
+            borderRadius: 16,
             textAlignVertical: 'top',
             paddingTop: 14,
           },
@@ -397,7 +396,14 @@ export function ChipSelect<T extends string>({
                 opacity: pressed ? 0.78 : 1,
               })}
             >
-              <Text style={{ fontSize: 13, fontWeight: '700', color: active ? C.white : C.ink }}>
+              <Text
+                style={{
+                  fontFamily: UI_FONT,
+                  fontSize: 13,
+                  fontWeight: '700',
+                  color: active ? C.white : C.ink,
+                }}
+              >
                 {opt.label}
               </Text>
             </Pressable>
@@ -438,6 +444,7 @@ export function Pill({
     >
       <Text
         style={{
+          fontFamily: UI_FONT,
           color: colors.text,
           fontSize: 11,
           fontWeight: '700',
@@ -530,7 +537,7 @@ export function EmptyState({
 }) {
   return (
     <View style={[styles.card, { alignItems: 'flex-start', backgroundColor: C.white }]}>
-      <Text style={{ fontSize: 18, fontWeight: '800', color: C.ink }}>{title}</Text>
+      <Text style={{ fontFamily: FONT.bold, fontSize: 20, color: C.ink }}>{title}</Text>
       <Text style={styles.small}>{description}</Text>
       {!!actionLabel && !!onAction && <Button secondary label={actionLabel} onPress={onAction} />}
     </View>
@@ -538,26 +545,26 @@ export function EmptyState({
 }
 
 const DEMO_ROLES: { role: Role; short: string; label: string }[] = [
-  { role: 'producer', short: 'Producer', label: 'Producer Owner' },
+  { role: 'producer', short: 'Factory Owner', label: 'Factory Owner' },
   { role: 'operator', short: 'Operator', label: 'Site Operator' },
-  { role: 'buyer', short: 'Buyer', label: 'Buyer' },
-  { role: 'compliance', short: 'Compliance', label: 'Compliance' },
+  { role: 'buyer', short: 'Scrap Buyer', label: 'Scrap Buyer' },
+  { role: 'compliance', short: 'EPR / Compliance', label: 'EPR / Compliance' },
   { role: 'reviewer', short: 'Reviewer', label: 'Reviewer' },
 ];
 
 const DESKTOP_LINKS = [
-  { label: 'EXPLORE', href: '/market' },
-  { label: 'WORKSPACE', href: '/workspace' },
-  { label: 'EXCHANGES', href: '/activity' },
-  { label: 'LEDGER', href: '/ledger' },
+  { label: 'BUY SCRAP', href: '/market' },
+  { label: 'MY LOTS', href: '/workspace' },
+  { label: 'ORDERS', href: '/activity' },
+  { label: 'STOCK LOG', href: '/ledger' },
   { label: 'EPR', href: '/epr' },
 ] as const;
 
 const MOBILE_TABS = [
   { label: 'Home', href: '/', icon: 'home-outline' as const, activeIcon: 'home' as const },
-  { label: 'Materials', href: '/workspace', icon: 'layers-outline' as const, activeIcon: 'layers' as const },
-  { label: 'Discover', href: '/market', icon: 'search-outline' as const, activeIcon: 'search' as const },
-  { label: 'Exchanges', href: '/activity', icon: 'swap-horizontal-outline' as const, activeIcon: 'swap-horizontal' as const },
+  { label: 'My Lots', href: '/workspace', icon: 'layers-outline' as const, activeIcon: 'layers' as const },
+  { label: 'Buy Scrap', href: '/market', icon: 'search-outline' as const, activeIcon: 'search' as const },
+  { label: 'Orders', href: '/activity', icon: 'swap-horizontal-outline' as const, activeIcon: 'swap-horizontal' as const },
   { label: 'Profile', href: '/profile', icon: 'person-outline' as const, activeIcon: 'person' as const },
 ] as const;
 
@@ -578,7 +585,7 @@ export function Shell({
 
   return (
     <View style={[styles.page, { paddingTop: Platform.OS === 'web' ? 0 : insets.top }]}>
-      {/* Top Editorial Navigation matching HopeRise Reference */}
+      {/* Top Navbar */}
       <View style={{ backgroundColor: C.white, borderBottomWidth: 1, borderColor: C.line }}>
         <View
           style={{
@@ -593,23 +600,18 @@ export function Shell({
             <Link href="/" asChild>
               <Pressable
                 accessibilityRole="link"
-                style={{
-                  minHeight: 44,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 10,
-                }}
+                style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 10 }}
               >
                 <BrandMark size={26} />
                 <Text
                   style={{
-                    fontFamily: FONT.extrabold,
-                    fontSize: 15,
+                    fontFamily: FONT.bold,
+                    fontSize: 17,
                     color: C.ink,
-                    letterSpacing: 1.4,
+                    letterSpacing: 0.6,
                   }}
                 >
-                  MEDHAVERSE
+                  MedhaVerse
                 </Text>
               </Pressable>
             </Link>
@@ -626,10 +628,11 @@ export function Shell({
                       >
                         <Text
                           style={{
+                            fontFamily: UI_FONT,
                             color: active ? C.accentText : C.ink,
-                            fontSize: 11,
+                            fontSize: 12,
                             fontWeight: active ? '800' : '600',
-                            letterSpacing: 0.9,
+                            letterSpacing: 0.7,
                           }}
                         >
                           {x.label}
@@ -646,10 +649,11 @@ export function Shell({
                     >
                       <Text
                         style={{
+                          fontFamily: UI_FONT,
                           color: pathname === '/review' ? C.accentText : C.ink,
-                          fontSize: 11,
+                          fontSize: 12,
                           fontWeight: '800',
-                          letterSpacing: 0.9,
+                          letterSpacing: 0.7,
                         }}
                       >
                         REVIEW QUEUE
@@ -663,7 +667,7 @@ export function Shell({
             <View style={[styles.row, { gap: 10, flexWrap: 'nowrap' }]}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Pilot identity and settings"
+                accessibilityLabel="Pilot role and company settings"
                 onPress={() => router.push('/profile')}
                 style={{
                   width: 44,
@@ -681,7 +685,7 @@ export function Shell({
               <Pressable
                 onPress={() => router.push('/create')}
                 accessibilityRole="button"
-                accessibilityLabel="List material"
+                accessibilityLabel="Sell factory scrap"
                 style={({ pressed }) => ({
                   borderRadius: 999,
                   borderWidth: 1,
@@ -695,13 +699,14 @@ export function Shell({
               >
                 <Text
                   style={{
+                    fontFamily: UI_FONT,
                     color: C.ink,
                     fontWeight: '700',
-                    fontSize: 11,
-                    letterSpacing: 0.9,
+                    fontSize: 12,
+                    letterSpacing: 0.7,
                   }}
                 >
-                  LIST MATERIAL
+                  SELL SCRAP
                 </Text>
               </Pressable>
             </View>
@@ -715,14 +720,14 @@ export function Shell({
         contentContainerStyle={{ flexGrow: 1 }}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Pilot Demo Simulation Strip */}
+        {/* Slim, single-bar Pilot Role Switcher */}
         <View
           style={{
-            backgroundColor: C.creamSoft,
+            backgroundColor: C.soft,
             borderBottomWidth: 1,
             borderColor: C.line,
             paddingHorizontal: 20,
-            paddingVertical: 10,
+            paddingVertical: 8,
           }}
         >
           <View
@@ -730,39 +735,29 @@ export function Shell({
               width: '100%',
               maxWidth: 1180,
               alignSelf: 'center',
-              gap: 8,
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 10,
             }}
           >
-            <View style={[styles.row, { justifyContent: 'space-between' }]}>
-              <View style={[styles.row, { gap: 8 }]}>
-                <Pill label="Demo Simulation" tone="warn" />
-                <Text style={styles.small}>
-                  Not production auth ·{' '}
-                  {apiOnline === false
-                    ? 'API offline'
-                    : apiOnline === true
-                      ? 'API connected'
-                      : 'Checking API'}
-                </Text>
-              </View>
-              {!!activeOrganisation && (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => router.push('/organisation')}
-                  style={{ minHeight: 32, justifyContent: 'center' }}
-                >
-                  <Text style={{ fontSize: 12, fontWeight: '700', color: C.ink }}>
-                    {activeOrganisation.name} ({activeOrganisation.status})
-                  </Text>
-                </Pressable>
-              )}
-            </View>
-
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={{ gap: 6, alignItems: 'center' }}
             >
+              <Text
+                style={{
+                  fontFamily: UI_FONT,
+                  fontSize: 11,
+                  fontWeight: '700',
+                  color: C.muted,
+                  marginRight: 4,
+                }}
+              >
+                PILOT ROLE:
+              </Text>
               {DEMO_ROLES.map((item) => {
                 const active = role === item.role;
                 return (
@@ -773,8 +768,8 @@ export function Shell({
                     accessibilityLabel={`Switch demo role to ${item.label}`}
                     accessibilityState={{ selected: active }}
                     style={{
-                      minHeight: 38,
-                      paddingHorizontal: 14,
+                      minHeight: 34,
+                      paddingHorizontal: 12,
                       justifyContent: 'center',
                       borderRadius: 999,
                       backgroundColor: active ? C.ink : C.white,
@@ -784,6 +779,7 @@ export function Shell({
                   >
                     <Text
                       style={{
+                        fontFamily: UI_FONT,
                         fontSize: 12,
                         fontWeight: '700',
                         color: active ? C.white : C.ink,
@@ -804,8 +800,8 @@ export function Shell({
                       onPress={() => setOrganisationId(org.id)}
                       accessibilityRole="button"
                       style={{
-                        minHeight: 38,
-                        paddingHorizontal: 14,
+                        minHeight: 34,
+                        paddingHorizontal: 12,
                         justifyContent: 'center',
                         borderRadius: 999,
                         backgroundColor: selected ? C.accentPale : C.white,
@@ -815,17 +811,32 @@ export function Shell({
                     >
                       <Text
                         style={{
+                          fontFamily: UI_FONT,
                           fontSize: 12,
                           fontWeight: '700',
                           color: selected ? C.accentText : C.muted,
                         }}
                       >
-                        Org: {org.name.replace(' (Demo)', '')}
+                        {org.name.replace(' (Demo)', '')}
                       </Text>
                     </Pressable>
                   );
                 })}
             </ScrollView>
+
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <View
+                style={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: 99,
+                  backgroundColor: apiOnline ? C.accent : C.orange,
+                }}
+              />
+              <Text style={{ fontFamily: UI_FONT, fontSize: 12, color: C.muted }}>
+                {apiOnline === false ? 'API offline' : 'Demo mode'}
+              </Text>
+            </View>
           </View>
         </View>
 
@@ -835,20 +846,20 @@ export function Shell({
           <View style={[styles.content, { paddingTop: 28, flex: 1 }]}>{children}</View>
         )}
 
-        {/* Warm Cream Editorial Footer (Frame 15 Reference) */}
+        {/* Warm Cream Editorial Footer */}
         <View
           style={{
             backgroundColor: C.cream,
             borderTopWidth: 1,
             borderColor: C.line,
-            paddingTop: 42,
-            paddingBottom: 34,
+            paddingTop: 40,
+            paddingBottom: 32,
             paddingHorizontal: 20,
           }}
         >
-          <View style={{ width: '100%', maxWidth: 1180, alignSelf: 'center', gap: 34 }}>
+          <View style={{ width: '100%', maxWidth: 1180, alignSelf: 'center', gap: 30 }}>
             <View style={{ alignItems: 'center' }}>
-              <Button label="List material" onPress={() => router.push('/create')} />
+              <Button label="List factory scrap" onPress={() => router.push('/create')} />
             </View>
 
             <View
@@ -859,23 +870,16 @@ export function Shell({
                 gap: 28,
               }}
             >
-              <View style={{ flexBasis: 280, flexGrow: 1, gap: 12 }}>
+              <View style={{ flexBasis: 280, flexGrow: 1, gap: 10 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                   <BrandMark size={28} />
-                  <Text
-                    style={{
-                      fontFamily: FONT.extrabold,
-                      fontSize: 16,
-                      color: C.ink,
-                      letterSpacing: 1.4,
-                    }}
-                  >
-                    MEDHAVERSE
+                  <Text style={{ fontFamily: FONT.bold, fontSize: 18, color: C.ink }}>
+                    MedhaVerse
                   </Text>
                 </View>
                 <Text style={styles.small}>
-                  Rajasthan industrial surplus pilot. All demo lots, entities, and checks are
-                  illustrative; marketplace activity never implies EPR compliance.
+                  Rajasthan B2B industrial scrap & surplus exchange pilot. Sample listings and demo
+                  checks are illustrative only.
                 </Text>
               </View>
 
@@ -884,10 +888,10 @@ export function Shell({
                 {(
                   [
                     ['HOME', '/'],
-                    ['EXPLORE', '/market'],
-                    ['WORKSPACE', '/workspace'],
-                    ['EXCHANGES', '/activity'],
-                    ['LEDGER', '/ledger'],
+                    ['BUY SCRAP', '/market'],
+                    ['MY LOTS', '/workspace'],
+                    ['ORDERS', '/activity'],
+                    ['STOCK LOG', '/ledger'],
                     ['EPR INTAKE', '/epr'],
                   ] as const
                 ).map(([label, href]) => (
@@ -899,9 +903,10 @@ export function Shell({
                   >
                     <Text
                       style={{
-                        fontSize: 11,
+                        fontFamily: UI_FONT,
+                        fontSize: 12,
                         fontWeight: '700',
-                        letterSpacing: 0.8,
+                        letterSpacing: 0.6,
                         color: C.ink,
                       }}
                     >
@@ -912,7 +917,7 @@ export function Shell({
               </View>
 
               <View style={{ minWidth: 200, gap: 10 }}>
-                <Text style={styles.small}>Pilot Governance</Text>
+                <Text style={styles.small}>Company & Rules</Text>
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => router.push('/trust')}
@@ -931,7 +936,14 @@ export function Shell({
                   >
                     <Ionicons name="shield-checkmark-outline" size={16} color={C.ink} />
                   </View>
-                  <Text style={{ fontSize: 11, fontWeight: '700', letterSpacing: 0.8, color: C.ink }}>
+                  <Text
+                    style={{
+                      fontFamily: UI_FONT,
+                      fontSize: 12,
+                      fontWeight: '700',
+                      color: C.ink,
+                    }}
+                  >
                     TRUST & BOUNDARIES
                   </Text>
                 </Pressable>
@@ -953,8 +965,15 @@ export function Shell({
                   >
                     <Ionicons name="business-outline" size={16} color={C.ink} />
                   </View>
-                  <Text style={{ fontSize: 11, fontWeight: '700', letterSpacing: 0.8, color: C.ink }}>
-                    ORGANISATIONS & SITES
+                  <Text
+                    style={{
+                      fontFamily: UI_FONT,
+                      fontSize: 12,
+                      fontWeight: '700',
+                      color: C.ink,
+                    }}
+                  >
+                    COMPANY & SITES
                   </Text>
                 </Pressable>
               </View>
@@ -971,13 +990,21 @@ export function Shell({
                 },
               ]}
             >
-              <Text style={styles.small}>MedhaVerse Rajasthan Pilot · Synthetic Demo</Text>
+              <Text style={styles.small}>MedhaVerse Rajasthan Pilot · Illustrative Demo</Text>
               <Pressable
                 accessibilityRole="button"
                 onPress={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}
               >
-                <Text style={{ fontSize: 11, fontWeight: '700', letterSpacing: 0.8, color: C.ink }}>
+                <Text
+                  style={{
+                    fontFamily: UI_FONT,
+                    fontSize: 12,
+                    fontWeight: '700',
+                    letterSpacing: 0.6,
+                    color: C.ink,
+                  }}
+                >
                   BACK TO TOP
                 </Text>
                 <View
@@ -999,7 +1026,7 @@ export function Shell({
         </View>
       </ScrollView>
 
-      {/* Mobile / Narrow Bottom Tab Navigation */}
+      {/* Mobile Bottom Tab Bar */}
       {!isDesktop && (
         <View
           style={{
@@ -1047,6 +1074,7 @@ export function Shell({
                 />
                 <Text
                   style={{
+                    fontFamily: UI_FONT,
                     fontSize: 11,
                     fontWeight: active ? '700' : '500',
                     color: active ? C.accentText : C.muted,

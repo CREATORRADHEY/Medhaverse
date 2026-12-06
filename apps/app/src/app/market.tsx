@@ -10,11 +10,13 @@ import {
   ChipSelect,
   CircleArrowButton,
   EmptyState,
+  FONT,
   Input,
   Notice,
   Pill,
   SectionHead,
   Shell,
+  UI_FONT,
   styles,
 } from '@/components/medha';
 
@@ -102,9 +104,9 @@ export default function Market() {
   return (
     <Shell>
       <SectionHead
-        eyebrow="THE EXCHANGE"
-        title="Discover reviewed supply."
-        description="Search eligible, reviewed industrial surplus by stream, location, condition, quantity, and availability. Private company files are never exposed during discovery."
+        eyebrow="BUY SCRAP & SURPLUS"
+        title="Find verified factory material."
+        description="Filter by material, city, dry/sorted condition, and available kg. Private company documents stay hidden until an order moves forward."
       />
 
       <View style={[styles.card, { marginBottom: 20, gap: 14 }]}>
@@ -204,7 +206,7 @@ export default function Market() {
                 </Text>
               </View>
 
-              <Text style={{ fontSize: 21, fontWeight: '800', color: C.ink }}>{lot.material}</Text>
+              <Text style={{ fontFamily: FONT.bold, fontSize: 22, color: C.ink }}>{lot.material}</Text>
               <Text style={styles.subtitle} numberOfLines={3}>
                 {lot.description}
               </Text>
@@ -221,7 +223,7 @@ export default function Market() {
                         paddingVertical: 4,
                       }}
                     >
-                      <Text style={{ fontSize: 11, fontWeight: '600', color: C.muted }}>{reason}</Text>
+                      <Text style={{ fontFamily: UI_FONT, fontSize: 11, fontWeight: '600', color: C.muted }}>{reason}</Text>
                     </View>
                   ))}
                 </View>
