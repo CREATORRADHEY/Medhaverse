@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
-import { Text, useWindowDimensions, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { Button, C, Notice, Shell, styles } from '@/components/medha';
-import { KineticPoster } from '@/components/kinetic-poster';
+import { MaterialOrbit } from '@/components/material-orbit';
 import type { Metadata } from 'expo-router/server';
 
 export function generateMetadata(): Metadata {
@@ -9,47 +9,49 @@ export function generateMetadata(): Metadata {
 }
 
 export default function HomeScreen() {
-  const {width}=useWindowDimensions();const wide=width>800;
   return <Shell>
-    <View style={{flexDirection:wide?'row':'column',gap:wide?42:34,alignItems:wide?'center':'flex-start',paddingTop:wide?32:10,paddingBottom:50}}>
-      <View style={{flex:wide?1:undefined,width:wide?undefined:'100%',gap:21,alignItems:'flex-start'}}>
-        <View style={{height:3,width:72,backgroundColor:C.orange}}/>
-        <Text style={styles.eyebrow}>THE INDUSTRIAL CIRCULARITY NETWORK</Text>
-        <View>
-          <Text style={[styles.title,{fontSize:wide?68:Math.min(56,width*.116),lineHeight:wide?72:Math.min(60,width*.126)}]}>Make industrial</Text>
-          <Text style={[styles.title,{fontSize:wide?79:Math.min(65,width*.136),lineHeight:wide?81:Math.min(69,width*.146)}]}>surplus</Text>
-          <Text style={[styles.title,{fontSize:wide?90:Math.min(72,width*.154),lineHeight:wide?92:Math.min(76,width*.164),color:C.orange}]}>move.</Text>
+    <View style={{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:30,paddingTop:38,paddingBottom:42}}>
+      <View style={{flexGrow:1,flexShrink:1,flexBasis:490,minWidth:0,gap:22,alignItems:'flex-start'}}>
+        <Text style={[styles.eyebrow,{letterSpacing:.8,fontSize:13}]}>A more useful path for industrial material</Text>
+        <View accessible accessibilityLabel="Surplus becomes supply.">
+          <Text style={[styles.title,{fontSize:62,lineHeight:67,letterSpacing:-3.5}]}>Surplus</Text>
+          <Text style={[styles.title,{fontSize:62,lineHeight:67,letterSpacing:-3.5}]}>becomes</Text>
+          <Text style={[styles.title,{fontSize:62,lineHeight:67,letterSpacing:-3.5,color:C.orange}]}>supply.</Text>
         </View>
-        <Text style={[styles.subtitle,{maxWidth:490,fontSize:17,lineHeight:27}]}>Connect usable material from one industry with demand in another. Record the listing, review the exchange and document each handoff.</Text>
-        <View style={[styles.row,{marginTop:4}]}><Button label="Explore materials" onPress={()=>router.push('/market')}/><Button secondary label="List a material" onPress={()=>router.push('/create')}/></View>
-        <Text style={[styles.small,{fontWeight:'700',letterSpacing:.5}]}>RAJASTHAN PILOT / REVIEW BEFORE MOVEMENT</Text>
+        <Text style={[styles.subtitle,{maxWidth:530,fontSize:17,lineHeight:27}]}>A place for industries to list usable surplus, find a practical buyer, and keep the exchange documented from inquiry to handoff.</Text>
+        <View style={[styles.row,{marginTop:3}]}><Button label="Explore materials" onPress={()=>router.push('/market')}/><Button secondary label="List material" onPress={()=>router.push('/create')}/></View>
+        <Text style={[styles.small,{color:C.muted}]}>Rajasthan pilot · Material and exchange review required</Text>
       </View>
-      <View style={{width:wide?324:'100%',alignItems:wide?'flex-end':'center'}}>
-        <KineticPoster width={wide?324:Math.min(width-44,360)}/>
+      <View style={{flexGrow:1,flexShrink:1,flexBasis:370,minWidth:0,maxWidth:480,alignSelf:'center'}}><MaterialOrbit/></View>
+    </View>
+
+    <View style={{borderTopWidth:1,borderColor:C.line,paddingTop:44,marginTop:15}}>
+      <View style={{flexDirection:'row',flexWrap:'wrap',gap:28,alignItems:'center',justifyContent:'space-between'}}>
+        <View style={{flexGrow:1,flexShrink:1,flexBasis:400,minWidth:0,gap:8}}>
+          <Text style={styles.eyebrow}>Explore the exchange</Text>
+          <Text style={[styles.heading,{fontSize:37,lineHeight:42}]}>Real material details, in one place.</Text>
+          <Text style={[styles.subtitle,{maxWidth:520}]}>Start with a clear specification. Ask for evidence and samples before committing to movement.</Text>
+        </View>
+        <View style={{flexGrow:1,flexShrink:1,flexBasis:390,minWidth:0,maxWidth:510,backgroundColor:C.white,borderRadius:22,padding:24,gap:12,shadowColor:'#463D35',shadowOffset:{width:0,height:12},shadowOpacity:.09,shadowRadius:30,elevation:5}}>
+          <View style={{flexDirection:'row',alignItems:'center',gap:14}}>
+            <View style={{width:47,height:47,borderRadius:15,backgroundColor:'#F3E3DC',justifyContent:'center',alignItems:'center'}}><Text style={{color:C.orange,fontSize:25,fontWeight:'800'}}>↗</Text></View>
+            <View style={{flex:1}}><Text style={{fontSize:18,fontWeight:'800',color:C.ink}}>Corrugated cardboard</Text><Text style={styles.small}>Jaipur · Dry, sorted · Example listing</Text></View>
+          </View>
+          <View style={{height:1,backgroundColor:C.line,marginVertical:4}}/>
+          <Text style={styles.body}>Clean packaging offcuts with quantity and condition recorded by the producer.</Text>
+          <Button secondary label="View material details" onPress={()=>router.push({pathname:'/lot',params:{id:'sample-lot'}})} style={{alignSelf:'flex-start'}}/>
+        </View>
       </View>
     </View>
-    <View style={{borderTopWidth:2,borderColor:C.ink,paddingTop:28,marginTop:14}}>
-      <Text style={styles.eyebrow}>THE EXCHANGE, IN THREE MOVES</Text>
-      <Text style={[styles.heading,{fontSize:wide?43:34,lineHeight:wide?47:38,marginTop:8,marginBottom:24}]}>A clear path for material.</Text>
-      <View style={{flexDirection:wide?'row':'column',gap:wide?24:0}}>
-        {[
-          ['01','LIST','Describe quantity, condition, source and location.'],
-          ['02','MATCH','Buyers explore usable material and make a qualified inquiry.'],
-          ['03','VERIFY','A reviewer checks the exchange before pickup and the handoff is recorded.'],
-        ].map(([n,title,copy])=><View key={n} style={{flex:1,borderTopWidth:1,borderColor:C.line,paddingVertical:20,gap:12}}>
-          <Text style={{color:C.orange,fontSize:13,fontWeight:'900'}}>{n} / {title}</Text>
-          <Text style={{color:C.ink,fontWeight:'700',fontSize:17,lineHeight:25}}>{copy}</Text>
-        </View>)}
+
+    <View style={{marginTop:72,paddingVertical:30,borderTopWidth:1,borderBottomWidth:1,borderColor:C.line,flexDirection:'row',flexWrap:'wrap',gap:22,alignItems:'center',justifyContent:'space-between'}}>
+      <View style={{flexGrow:1,flexShrink:1,flexBasis:500,minWidth:0,gap:7}}>
+        <Text style={styles.eyebrow}>EPR workspace</Text>
+        <Text style={[styles.heading,{fontSize:27}]}>Know what needs expert review.</Text>
+        <Text style={styles.subtitle}>Record a potential obligation. Marketplace activity alone does not establish EPR compliance.</Text>
       </View>
+      <Button secondary label="Open EPR intake" onPress={()=>router.push('/epr')}/>
     </View>
-    <View style={{backgroundColor:C.ink,marginTop:45,padding:wide?34:23,flexDirection:wide?'row':'column',gap:20,justifyContent:'space-between',alignItems:wide?'center':'flex-start'}}>
-      <View style={{gap:10,flex:1}}>
-        <Text style={{color:'#FF8061',fontSize:12,fontWeight:'900',letterSpacing:2}}>EPR / REGULATORY WORKSPACE</Text>
-        <Text style={{color:C.white,fontSize:wide?30:26,fontWeight:'900',letterSpacing:-1.3}}>Record a possible obligation.</Text>
-        <Text style={{color:'#D2D2D2',fontSize:15,lineHeight:23,maxWidth:620}}>Capture the product stream and legal role for expert review. Marketplace activity does not establish EPR compliance.</Text>
-      </View>
-      <Button label="Open EPR intake" onPress={()=>router.push('/epr')}/>
-    </View>
-    <View style={{marginTop:30}}><Notice>Illustrative demo listings and organisations. No transaction shown represents a real shipment or a verified recycling outcome.</Notice></View>
+    <View style={{marginTop:28}}><Notice>Illustrative demo listings and organisations. No exchange shown represents a real shipment or verified recycling outcome.</Notice></View>
   </Shell>;
 }
