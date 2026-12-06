@@ -1,0 +1,10 @@
+{
+  "name": "medhaverse",
+  "private": true,
+  "scripts": {
+    "dev:app": "npm --prefix apps/app run start",
+    "dev:api": "npm --prefix apps/api run dev",
+    "test:api": "npm --prefix apps/api run test",
+    "check": "npm --prefix apps/api run check && npm --prefix apps/app run check"
+  }
+}
