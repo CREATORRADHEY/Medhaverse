@@ -1,22 +1,320 @@
 import { useCallback, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
 import { Text, View } from 'react-native';
-import { api, errorMessage, type Lot } from '@/lib/api';
+import { api, errorMessage, type LedgerResponse, type Lot } from '@/lib/api';
 import { useSession } from '@/lib/session';
-import { Button, C, Notice, Pill, SectionHead, Shell, styles } from '@/components/medha';
+import {
+  Button,
+  C,
+  EmptyState,
+  Input,
+  Notice,
+  Pill,
+  SectionHead,
+  Shell,
+  styles,
+} from '@/components/medha';
 
-type Ledger = {items:{id:string;material:string;quantity_kg:number;status:string;evidenceStatus:string}[];closedExchangeKg:number;note:string};
 export default function Workspace() {
-  const {role,organisationId}=useSession();const [lots,setLots]=useState<Lot[]>([]);const [ledger,setLedger]=useState<Ledger|null>(null);const [error,setError]=useState('');const [busy,setBusy]=useState('');
-  const load=useCallback(async()=>{if(!organisationId)return;setError('');try{const [l,g]=await Promise.all([api<{items:Lot[]}>(role,`/v1/lots?organisationId=${organisationId}`),role==='producer'?api<Ledger>(role,`/v1/ledger?organisationId=${organisationId}`):Promise.resolve(null)]);setLots(l.items);setLedger(g);}catch(e){setError(errorMessage(e));}},[organisationId,role]);
-  useFocusEffect(useCallback(()=>{load();},[load]));
-  const submit=async(id:string)=>{setBusy(id);try{await api(role,`/v1/lots/${id}/submit`,{method:'POST'});await load();}catch(e){setError(errorMessage(e));}finally{setBusy('');}};
-  return <Shell><SectionHead eyebrow="YOUR WORKSPACE" title={role==='producer'?'Materials in your care.':role==='buyer'?'Buyer workspace.':'Review workspace.'} description="See the status of your material and the actions needed to move an exchange forward."/>
-    {role==='reviewer'?<View style={[styles.card,{maxWidth:620}]}><Text style={styles.body}>Review material and transaction checks before an exchange moves forward.</Text><Button label="Open review queue" onPress={()=>router.push('/review')}/></View>:<>
-      {!!error&&<Notice error>{error}</Notice>}{role==='producer'&&<View style={[styles.row,{marginBottom:24}]}><View style={[styles.card,{flex:1,minWidth:210}]}><Text style={styles.small}>LOT RECORDS</Text><Text style={[styles.heading,{fontSize:38}]}>{lots.length}</Text></View><View style={[styles.card,{flex:1,minWidth:210}]}><Text style={styles.small}>CLOSED EXCHANGE QUANTITY</Text><Text style={[styles.heading,{fontSize:38}]}>{ledger?.closedExchangeKg.toLocaleString('en-IN')??'—'} <Text style={{fontSize:16}}>kg</Text></Text></View></View>}
-      <View style={[styles.row,{justifyContent:'space-between',marginBottom:17}]}><Text style={{fontSize:21,fontWeight:'800',color:C.ink}}>{role==='producer'?'My material lots':'Buyer account'}</Text>{role==='producer'&&<Button label="+ New listing" onPress={()=>router.push('/create')}/>}</View>
-      {role==='buyer'?<Notice>Use Explore materials to find lots, then track your inquiries and orders under Activity.</Notice>:lots.length?lots.map(lot=><View key={lot.id} style={[styles.card,{marginBottom:10}]}><View style={[styles.row,{justifyContent:'space-between'}]}><Text style={{fontWeight:'800',color:C.ink,fontSize:18}}>{lot.material}</Text><Pill label={lot.status} tone={lot.status==='needs_changes'?'orange':'green'}/></View><Text style={styles.small}>{lot.quantityKg.toLocaleString('en-IN')} kg · Sitapura Unit · {lot.condition}</Text><View style={styles.row}><Button secondary label="View" onPress={()=>router.push({pathname:'/lot',params:{id:lot.id}})}/>{(lot.status==='draft'||lot.status==='needs_changes')&&<Button label={busy===lot.id?'Submitting…':'Submit for review'} onPress={()=>submit(lot.id)} disabled={!!busy}/>}</View></View>):<Notice>No lots yet. Create one to start the exchange.</Notice>}
-      {role==='producer'&&<View style={{marginTop:20}}><Notice>{ledger?.note||'Quantities are self-reported until supported by checked evidence.'}</Notice></View>}
-    </>}
-  </Shell>;
+  const { role, organisationId, activeOrganisation } = useSession();
+  const [lots, setLots] = useState<Lot[]>([]);
+  const [ledger, setLedger] = useState<LedgerResponse | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editCondition, setEditCondition] = useState('');
+  const [editQty, setEditQty] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    if (!organisationId || role === 'reviewer') {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setError('');
+    try {
+      const [lotsRes, ledgerRes] = await Promise.all([
+        api<{ items: Lot[] }>(role, `/v1/lots?organisationId=${encodeURIComponent(organisationId)}`),
+        role === 'producer' || role === 'operator' || role === 'compliance'
+          ? api<LedgerResponse>(role, `/v1/ledger?organisationId=${encodeURIComponent(organisationId)}`)
+          : Promise.resolve(null),
+      ]);
+      setLots(lotsRes.items);
+      setLedger(ledgerRes);
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setLoading(false);
+    }
+  }, [organisationId, role]);
+
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load])
+  );
+
+  const submitLot = async (id: string) => {
+    setBusy(id);
+    setError('');
+    try {
+      await api(role, `/v1/lots/${id}/submit`, { method: 'POST', organisationId });
+      await load();
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const cancelLot = async (id: string) => {
+    setBusy(id);
+    setError('');
+    try {
+      await api(role, `/v1/lots/${id}/cancel`, {
+        method: 'POST',
+        organisationId,
+        body: { reason: 'Cancelled by seller in workspace' },
+      });
+      await load();
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const saveEdit = async (lot: Lot) => {
+    setBusy(lot.id);
+    setError('');
+    try {
+      await api(role, `/v1/lots/${lot.id}`, {
+        method: 'PATCH',
+        organisationId,
+        body: {
+          condition: editCondition.trim() || lot.condition,
+          quantity: Number(editQty) || lot.quantityKg,
+          unit: 'kg',
+          version: lot.version,
+        },
+      });
+      setEditingId(null);
+      await load();
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const canManageLots = role === 'producer' || role === 'operator';
+
+  return (
+    <Shell>
+      <SectionHead
+        eyebrow="ACTION CENTER"
+        title={
+          role === 'producer'
+            ? 'Materials in your care.'
+            : role === 'operator'
+              ? 'Site operator workspace.'
+              : role === 'buyer'
+                ? 'Buyer procurement workspace.'
+                : role === 'compliance'
+                  ? 'Compliance manager workspace.'
+                  : 'Internal reviewer workspace.'
+        }
+        description="Manage site lots, check review feedback, and jump directly to ledger, exchanges, or EPR intake."
+      />
+
+      {role === 'reviewer' ? (
+        <View style={[styles.card, { maxWidth: 620 }]}>
+          <Text style={styles.body}>
+            Platform reviewers operate in a separate trust boundary. Open the restricted queue to
+            review organisations, submitted lots, order checks, disputes, and EPR assessments.
+          </Text>
+          <Button label="Open review queue" onPress={() => router.push('/review')} />
+        </View>
+      ) : (
+        <View style={{ gap: 18 }}>
+          {!!activeOrganisation && activeOrganisation.status !== 'verified' && (
+            <Notice tone={activeOrganisation.status === 'suspended' ? 'error' : 'warn'}>
+              Organisation {activeOrganisation.name} is currently {activeOrganisation.status}.{' '}
+              {activeOrganisation.status === 'suspended'
+                ? 'Trading actions are suspended.'
+                : 'Verification is required before lots can be submitted or inquiries sent.'}
+            </Notice>
+          )}
+
+          {!!error && <Notice error>{error}</Notice>}
+
+          {/* Quick Role Action Bar */}
+          <View style={[styles.row, { gap: 10 }]}>
+            {canManageLots && (
+              <Button label="+ New 4-step listing" onPress={() => router.push('/create')} />
+            )}
+            <Button secondary label="Site material ledger" onPress={() => router.push('/ledger')} />
+            <Button secondary label="Exchanges & orders" onPress={() => router.push('/activity')} />
+            <Button
+              secondary
+              label="Organisation & sites"
+              onPress={() => router.push('/organisation')}
+            />
+            {(role === 'producer' || role === 'compliance') && (
+              <Button secondary label="EPR intake" onPress={() => router.push('/epr')} />
+            )}
+          </View>
+
+          {!!ledger && (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+              <View style={[styles.card, { flex: 1, minWidth: 180 }]}>
+                <Text style={styles.small}>LOT RECORDS</Text>
+                <Text style={[styles.heading, { fontSize: 32 }]}>{lots.length}</Text>
+              </View>
+              <View style={[styles.card, { flex: 1, minWidth: 180 }]}>
+                <Text style={styles.small}>ALLOCATED</Text>
+                <Text style={[styles.heading, { fontSize: 32 }]}>
+                  {ledger.summary.allocatedKg.toLocaleString('en-IN')}{' '}
+                  <Text style={{ fontSize: 15 }}>kg</Text>
+                </Text>
+              </View>
+              <View style={[styles.card, { flex: 1, minWidth: 180 }]}>
+                <Text style={styles.small}>BUYER ACCEPTED</Text>
+                <Text style={[styles.heading, { fontSize: 32 }]}>
+                  {ledger.closedExchangeKg.toLocaleString('en-IN')}{' '}
+                  <Text style={{ fontSize: 15 }}>kg</Text>
+                </Text>
+              </View>
+            </View>
+          )}
+
+          {role === 'buyer' ? (
+            <EmptyState
+              title="Discover eligible industrial surplus"
+              description="Search verified Rajasthan listings by material, city, condition, and quantity, then follow inquiries and deliveries under Exchanges."
+              actionLabel="Explore materials"
+              onAction={() => router.push('/market')}
+            />
+          ) : role === 'compliance' ? (
+            <EmptyState
+              title="Compliance & ledger records"
+              description="Inspect site-specific material history in the Ledger or record legal-entity applicability reviews in the EPR workspace."
+              actionLabel="Open EPR workspace"
+              onAction={() => router.push('/epr')}
+            />
+          ) : loading ? (
+            <Text style={styles.small}>Loading workspace…</Text>
+          ) : !lots.length ? (
+            <EmptyState
+              title="No lots created yet"
+              description="Start a 4-step material capture to draft a lot, attach evidence metadata, and submit for human review."
+              actionLabel="Create first listing"
+              onAction={() => router.push('/create')}
+            />
+          ) : (
+            <View style={{ gap: 12 }}>
+              <Text style={{ fontSize: 20, fontWeight: '800', color: C.ink }}>
+                Company material lots
+              </Text>
+              {lots.map((lot) => {
+                const isEditing = editingId === lot.id;
+                const editable = lot.status === 'draft' || lot.status === 'needs_changes';
+                return (
+                  <View key={lot.id} style={styles.card}>
+                    <View style={[styles.row, { justifyContent: 'space-between' }]}>
+                      <View style={{ gap: 2 }}>
+                        <Text style={{ fontWeight: '800', color: C.ink, fontSize: 18 }}>
+                          {lot.material}
+                        </Text>
+                        <Text style={styles.small}>
+                          {lot.siteName || lot.siteId} ({lot.city}) ·{' '}
+                          {lot.availableKg.toLocaleString('en-IN')} /{' '}
+                          {lot.quantityKg.toLocaleString('en-IN')} kg ·{' '}
+                          {lot.measurementBasis || 'estimated'}
+                        </Text>
+                      </View>
+                      <Pill label={lot.status} />
+                    </View>
+
+                    {!!lot.reviewReason && (
+                      <Notice tone={lot.status === 'needs_changes' ? 'error' : 'info'}>
+                        Reviewer note: {lot.reviewReason}
+                      </Notice>
+                    )}
+
+                    {isEditing && (
+                      <View style={{ gap: 10, paddingTop: 6 }}>
+                        <Input
+                          label="Updated quantity (kg)"
+                          value={editQty}
+                          onChangeText={setEditQty}
+                          keyboardType="decimal-pad"
+                        />
+                        <Input
+                          label="Updated condition"
+                          value={editCondition}
+                          onChangeText={setEditCondition}
+                        />
+                        <View style={styles.row}>
+                          <Button
+                            label={busy === lot.id ? 'Saving…' : 'Save changes'}
+                            disabled={!!busy}
+                            onPress={() => saveEdit(lot)}
+                          />
+                          <Button
+                            secondary
+                            label="Cancel edit"
+                            onPress={() => setEditingId(null)}
+                          />
+                        </View>
+                      </View>
+                    )}
+
+                    <View style={styles.row}>
+                      <Button
+                        secondary
+                        label="View detail"
+                        onPress={() => router.push({ pathname: '/lot', params: { id: lot.id } })}
+                      />
+                      {editable && !isEditing && (
+                        <Button
+                          secondary
+                          label="Quick edit"
+                          onPress={() => {
+                            setEditingId(lot.id);
+                            setEditQty(String(lot.quantityKg));
+                            setEditCondition(lot.condition);
+                          }}
+                        />
+                      )}
+                      {editable && (
+                        <Button
+                          label={busy === lot.id ? 'Submitting…' : 'Submit for review'}
+                          disabled={!!busy}
+                          onPress={() => submitLot(lot.id)}
+                        />
+                      )}
+                      {(editable || lot.status === 'submitted' || lot.status === 'published') && (
+                        <Button
+                          secondary
+                          label="Cancel lot"
+                          disabled={!!busy}
+                          onPress={() => cancelLot(lot.id)}
+                        />
+                      )}
+                    </View>
+                  </View>
+                );
+              })}
+            </View>
+          )}
+
+          {!!ledger && (
+            <Notice>{ledger.note}</Notice>
+          )}
+        </View>
+      )}
+    </Shell>
+  );
 }
